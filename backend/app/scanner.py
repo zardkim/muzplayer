@@ -1210,6 +1210,7 @@ def _scan(job_id: int) -> None:
             from . import bugs_artists
 
             bugs_artists.drop_group_names(db)  # (LINKS_VERSION 2)
+            bugs_artists.drop_busy_names(db)  # (3)
         united = _unite_folder_albums(db, cache, scope)
         job.updated += united
         changed = changed or bool(united)

@@ -32,7 +32,7 @@ from .models import Album, Artist, LibraryState, NameAlias, Track, TrackArtist
 
 log = logging.getLogger(__name__)
 
-LINKS_VERSION = 2  # 2: bugs_artists.drop_group_names
+LINKS_VERSION = 3  # 2: bugs_artists.drop_group_names, 3: drop_busy_names
 SEP = " / "  # between a song's tag values in Track.artist_text (scanner._apply_tags)
 NOT_SPLIT = {"various artists", "여러 아티스트", "va", "v.a.", "v.a"}
 _FEAT = re.compile(r"\s*[(\[]\s*(?:feat\.?|ft\.?|featuring|with)\s+([^)\]]+)[)\]]\s*$|\s+(?:feat\.?|ft\.?|featuring)\s+(.+)$", re.I)
@@ -217,7 +217,7 @@ def relink_in_background() -> None:
                     return  # that scan linked them
                 from . import bugs_artists
 
-                dropped = bugs_artists.drop_group_names(db)
+                dropped = bugs_artists.drop_group_names(db) + bugs_artists.drop_busy_names(db)
                 n = relink(db)
                 prune_orphans(db)  # artists left with nothing
                 search_index.index_albums_artists(db)  # sort keys of the artists made

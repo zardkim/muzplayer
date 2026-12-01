@@ -32,10 +32,21 @@ def get_json(url: str, *, headers: dict | None = None, timeout: float = TIMEOUT)
     return json.loads(get(url, headers={"Accept": "application/json", **(headers or {})}, timeout=timeout))
 
 
+# a site's "too busy, try later" page, sent as an ordinary page (Bugs: titled just "벅스")
+BUSY_PAGES = ("서비스에 접속하실 수 없습니다",)
+
+
+class Busy(OSError):
+    """The site answered with its "can't be reached now" page instead of the one asked for."""
+
+
 def get_page(url: str, referer: str, *, timeout: float = TIMEOUT) -> BeautifulSoup:
-    """A web page as a browser opening it from referer would get it."""
+    """A web page as a browser opening it from referer would get it. Busy: the site's busy page."""
     data = get(url, timeout=timeout, headers={
         "Referer": referer, "Accept-Language": ACCEPT_LANGUAGE,
         "Accept": "text/html,application/xhtml+xml,application/xml;q=0.9,*/*;q=0.8",
     })
-    return BeautifulSoup(data.decode("utf-8", errors="replace"), "html.parser")
+    text = data.decode("utf-8", errors="replace")
+    if any(m in text for m in BUSY_PAGES):
+        raise Busy(f"{url}: busy page")
+    return BeautifulSoup(text, "html.parser")

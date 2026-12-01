@@ -53,6 +53,13 @@ class Unreachable(Exception):
     pass
 
 
+SITE_NAMES = {"", "벅스", "bugs"}  # what a page that is not an artist's is titled; never an artist's name
+
+
+def key_of(name: str) -> str:
+    return " ".join(name.split()).casefold()
+
+
 def _page(url: str):
     try:
         return net.get_page(url, BUGS)
@@ -245,6 +252,8 @@ def read_page(bugs_id: int) -> dict:
     title = page.select_one("title")  # "소녀시대 (GIRLS' GENERATION) - 벅스" (the heading may carry badges: "CONNECT …")
     full = re.sub(r"\s*-\s*벅스\s*$", "", " ".join(title.get_text(" ", strip=True).split())) if title else ""
     out: dict = {"name": (og.get("content") or "").strip() if og else "", "full": full}
+    if not out["name"] and key_of(full) in SITE_NAMES:  # not an artist's page (busy, moved): its title is just the site's
+        raise Unreachable(f"artist {bugs_id}: not an artist page")
     image = page.select_one("meta[property='og:image']")
     if image and "/artist/images/" in (image.get("content") or ""):
         out["image"] = image["content"].strip()  # its photo (artist_images.from_bugs)
@@ -274,7 +283,9 @@ def read_page(bugs_id: int) -> dict:
 def read_pages(db: Session) -> int:
     done = 0
     ids = db.scalars(
-        select(Artist.id).where(Artist.bugs_id.is_not(None), or_(Artist.info.is_(None), Artist.bugs_checked_at < datetime.now(UTC) - INFO_STALE))
+        select(Artist.id).where(Artist.bugs_id.is_not(None), or_(
+            Artist.info.is_(None), Artist.bugs_checked_at.is_(None),  # (info None is stored as JSON null: never read is the check)
+            Artist.bugs_checked_at < datetime.now(UTC) - INFO_STALE))
         .order_by(Artist.id).limit(PAGES_PER_RUN)
     ).all()
     for artist_id in ids:
@@ -295,7 +306,7 @@ def read_pages(db: Session) -> int:
 
 
 def apply_page(artist: Artist, page: dict) -> None:
-    names = names_of(page.get("full") or page.get("name") or "")
+    names = [n for n in names_of(page.get("full") or page.get("name") or "") if key_of(n) not in SITE_NAMES] or [""]
     if page.get("name") or names[0]:
         artist.display_name = names_of(page.get("name") or names[0])[0][:500]  # og:title may carry the brackets too
     artist.info = {k: v for k, v in page.items() if k not in ("name", "full") and v}
@@ -333,6 +344,22 @@ def drop_group_names(db: Session) -> int:
             if key(artist.display_name) not in mine and search_index.script(artist.name) == search_index.script(artist.display_name):
                 artist.bugs_id = artist.display_name = artist.bugs_source = artist.bugs_checked_at = artist.info = None
                 changed += 1
+    return changed
+
+
+def drop_busy_names(db: Session) -> int:
+    """Once (artist_links.LINKS_VERSION 3): Bugs' busy page (titled "벅스") read as an artist's page
+    left that as its name, and as one of its other names. Both dropped, and its page read again."""
+    changed = 0
+    for artist in db.scalars(select(Artist).where(or_(Artist.aliases.is_not(None), Artist.display_name.is_not(None)))):
+        aliases = [a for a in artist.aliases or [] if not (a.get("source") == "bugs" and key_of(a["name"]) in SITE_NAMES)]
+        busy = artist.display_name is not None and key_of(artist.display_name) in SITE_NAMES and key_of(artist.name) not in SITE_NAMES
+        if aliases == (artist.aliases or []) and not busy:
+            continue
+        artist.aliases = aliases or None
+        if busy:
+            artist.display_name = artist.info = artist.bugs_checked_at = None  # read_pages reads it again
+        changed += 1
     return changed
 
 
