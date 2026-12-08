@@ -346,7 +346,7 @@
     "video_bad_link": "That is not a YouTube video link.",
     "video_not_found": "The video does not exist or is private.",
     "video_not_embeddable": "This video can only be watched on YouTube.",
-    "video_exists": "This video is already in the list.",
+    "video_exists": "This video is already registered.",
     "video_kind_unknown": "That category no longer exists. Try reloading the page.",
     "video_kind_fixed": "The 'Other' category can't be removed. Videos of a removed category go there.",
     "video_kind_too_many": "You can have up to 50 categories.",
@@ -1497,7 +1497,16 @@
     "pickerEmpty": "No video playlists yet. Type a name above and press Create to make one with this video in it.",
     "addVideos": "Add videos to ‘{name}’",
     "addVideosButton": "Add videos",
-    "searchVideos": "Search videos, songs, artists"
+    "searchVideos": "Search videos, songs, artists",
+    "alreadyRegistered": "Already registered: ‘{title}’ ({where}). A video can be registered only once.",
+    "registeredOnSong": "on the song ‘{name}’",
+    "registeredOnAlbum": "on the album ‘{name}’",
+    "registeredAlone": "{kind}, no song linked",
+    "recentUpdated": "Recently updated",
+    "seeAll": "See all",
+    "linkParsed": "Song in the title: {song}",
+    "linkParsedArtist": "Song in the title: {artist} · {song}",
+    "linkTried": "Nothing for ‘{q}’, so searched ‘{used}’."
   },
   "folders": {
     "search": "Find in this folder",

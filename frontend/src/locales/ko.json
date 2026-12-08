@@ -1497,7 +1497,16 @@
     "pickerEmpty": "아직 영상 재생목록가 없습니다. 위에 이름을 입력하고 ‘만들기’를 누르면 새 목록을 만들고 이 영상을 담습니다.",
     "addVideos": "‘{name}’에 영상 추가",
     "addVideosButton": "영상 추가",
-    "searchVideos": "영상 제목, 곡, 가수 검색"
+    "searchVideos": "영상 제목, 곡, 가수 검색",
+    "alreadyRegistered": "이미 등록된 영상입니다: ‘{title}’ ({where}). 같은 영상은 한 번만 등록할 수 있습니다.",
+    "registeredOnSong": "곡 ‘{name}’에 연결됨",
+    "registeredOnAlbum": "앨범 ‘{name}’에 연결됨",
+    "registeredAlone": "{kind}, 연결된 곡 없음",
+    "recentUpdated": "최근 업데이트",
+    "seeAll": "모두 보기",
+    "linkParsed": "제목에서 찾은 곡: {song}",
+    "linkParsedArtist": "제목에서 찾은 곡: {artist} · {song}",
+    "linkTried": "‘{q}’로 찾지 못해 ‘{used}’로 찾았습니다."
   },
   "folders": {
     "search": "이 폴더에서 찾기",

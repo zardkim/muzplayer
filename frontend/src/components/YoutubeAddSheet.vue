@@ -6,6 +6,7 @@ import { errorMessage } from '../i18n'
 import { useUi } from '../stores/ui'
 import { type VideoKind, type VideoListItem } from '../types'
 import { firstKind, kindKeys, kindName, loadVideoKinds } from '../videoKinds'
+import { registeredMessage, useRegistered } from '../youtubeCheck'
 import BaseModal from './BaseModal.vue'
 import YoutubeIcon from './YoutubeIcon.vue'
 
@@ -21,6 +22,7 @@ loadVideoKinds().then(() => {
 })
 const busy = ref(false)
 const error = ref('')
+const registered = useRegistered(link) // already registered: said so, and not added again
 
 async function add() {
   busy.value = true
@@ -64,8 +66,9 @@ async function add() {
           @click="kind = k"
         >{{ kindName(k) }}</button>
       </div>
-      <p v-if="error" role="alert" class="text-[13px] text-danger">{{ error }}</p>
-      <button type="submit" class="h-11 self-end rounded-full bg-ink px-6 text-[15px] text-on-ink disabled:opacity-50" :disabled="busy || !link.trim()">{{ t('videos.register') }}</button>
+      <p v-if="registered" role="status" class="text-[13px] leading-relaxed text-danger">{{ registeredMessage(registered) }}</p>
+      <p v-else-if="error" role="alert" class="text-[13px] text-danger">{{ error }}</p>
+      <button type="submit" class="h-11 self-end rounded-full bg-ink px-6 text-[15px] text-on-ink disabled:opacity-50" :disabled="busy || !link.trim() || !!registered">{{ t('videos.register') }}</button>
     </form>
   </BaseModal>
 </template>

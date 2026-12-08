@@ -1,7 +1,7 @@
 <script setup lang="ts">
 import { computed, onMounted, ref, watch } from 'vue'
 import { useI18n } from 'vue-i18n'
-import { ArrowDownUp, AudioLines, FolderPlus, Heart, LayoutGrid, Play, Shuffle, Tags } from '@lucide/vue'
+import { ArrowDownUp, AudioLines, ChevronRight, FolderPlus, Heart, LayoutGrid, Play, Shuffle, Tags } from '@lucide/vue'
 import { api, query } from '../api'
 import { errorMessage } from '../i18n'
 import { useAuth } from '../stores/auth'
@@ -22,14 +22,20 @@ import VideoCard from '../components/VideoCard.vue'
 import LoadMore from '../components/LoadMore.vue'
 
 // Music videos: the YouTube videos added to songs and albums (album page, a song's menu) and the
-// video files an admin registered from the NAS (library/video), by kind. A video plays large in the video
-// player (App.vue), the others of the page after it; or all of them, shuffled.
+// video files an admin registered from the NAS (library/video), by kind. With every kind: the videos
+// added last, then the first PER of each kind (/videos/overview) with "see all", which picks that kind;
+// with one kind: all of its videos, a page at a time. A video plays large in the video player (App.vue),
+// the others of its section after it; or all of the page's, shuffled.
 const { t } = useI18n()
 const ui = useUi()
 const auth = useAuth()
 const PAGE = 200
+const PER = 10 // of each kind, with every kind
 
 const items = ref<VideoListItem[]>([])
+// every kind: the videos added last, and each kind's first PER with how many it has
+const recent = ref<VideoListItem[]>([])
+const overview = ref<{ kind: string; total: number; items: VideoListItem[] }[]>([])
 const total = ref(0)
 const loading = ref(false)
 const error = ref('')
@@ -53,12 +59,13 @@ const sort = computed({
   get: () => ((SORTS as readonly string[]).includes(ui.views.videoSort ?? '') ? ui.views.videoSort : 'recent'),
   set: (v: string) => (ui.views = { ...ui.views, videoSort: v }),
 })
-// all kinds: a section per kind; one kind: just its videos
+// all kinds: a section per kind (in the kinds' order); one kind: just its videos
 const sections = computed(() =>
-  (kind.value ? [kind.value] : kindKeys.value)
-    .map((k) => ({ kind: k, items: items.value.filter((v) => v.kind === k) }))
-    .filter((s) => s.items.length),
+  kind.value
+    ? [{ kind: kind.value, total: total.value, items: items.value }].filter((s) => s.items.length)
+    : kindKeys.value.flatMap((k) => overview.value.filter((s) => s.kind === k)),
 )
+const showRecent = computed(() => !kind.value && !q.value.trim() && recent.value.length > 0)
 
 const q = useListSearch(() => load())
 let asked = 0
@@ -68,6 +75,17 @@ async function load(more = false) {
   loading.value = true
   error.value = ''
   try {
+    if (!kind.value) {
+      const r = await api<{ recent: VideoListItem[]; sections: { kind: string; total: number; items: VideoListItem[] }[]; total: number }>(
+        `/videos/overview${query({ q: q.value.trim() || undefined, liked: likedOnly.value ? 'true' : undefined, sort: sort.value, per: PER })}`,
+      )
+      if (mine !== asked) return
+      recent.value = r.recent
+      overview.value = r.sections
+      items.value = r.sections.flatMap((s) => s.items)
+      total.value = r.total
+      return
+    }
     const r = await api<{ items: VideoListItem[]; total: number }>(
       `/videos${query({ q: q.value.trim() || undefined, kind: kind.value ?? undefined, liked: likedOnly.value ? 'true' : undefined, sort: sort.value, offset: more ? items.value.length : 0, limit: PAGE })}`,
     )
@@ -94,18 +112,22 @@ function kindsChanged() {
 watch([kind, likedOnly, sort], () => load())
 // a video's song picked (the link sheet): its card shows it
 watch(() => ui.videoLinked, () => load())
-// unliked while only liked ones show: it goes
+// unliked while only liked ones show: it goes (the same video may be in "recent" too)
 function liked(v: VideoListItem, on: boolean) {
-  v.is_favorite = on
+  for (const x of [...recent.value, ...items.value]) if (x.id === v.id) x.is_favorite = on
   if (likedOnly.value && !on) load()
 }
 // NAS files were added: the list follows
 watch(addingFiles, (open) => !open && load())
 
-// the page's videos in the order shown (by kind), from the one picked
+// the page's videos in the order shown (by kind); a video plays with the others of its section
 const shown = computed(() => sections.value.flatMap((s) => s.items))
-function play(v: VideoListItem) {
-  ui.videoQueue = { items: shown.value, start: shown.value.indexOf(v) }
+function play(v: VideoListItem, list: VideoListItem[] = shown.value) {
+  ui.videoQueue = { items: list, start: list.indexOf(v) }
+}
+function seeAll(k: string) {
+  kind.value = k as VideoKind
+  window.scrollTo({ top: 0 })
 }
 function playAll(shuffle: boolean) {
   const items = shown.value
@@ -169,16 +191,31 @@ function playAll(shuffle: boolean) {
     <p v-if="error" class="font-light text-muted">{{ error }}</p>
     <p v-else-if="!loading && !items.length" class="max-w-xl font-light leading-relaxed text-muted">{{ q.trim() ? t('search.noResults') : t('videos.pageEmpty') }}</p>
 
-    <section v-for="s in sections" :key="s.kind" class="flex flex-col gap-3">
-      <h2 v-if="!kind" class="text-[19px] font-bold">{{ kindName(s.kind) }} <span class="text-[14px] font-normal text-muted">{{ s.items.length }}</span></h2>
+    <!-- every kind: the videos added last first -->
+    <section v-if="showRecent" class="flex flex-col gap-3">
+      <h2 class="text-[19px] font-bold">{{ t('videos.recentUpdated') }}</h2>
       <ul class="grid grid-cols-1 gap-x-4 gap-y-6 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4">
-        <li v-for="v in s.items" :key="v.id">
-          <VideoCard :video="v" @play="play(v)" @changed="load()" @liked="(on) => liked(v, on)" @extract="extracting = v" />
+        <li v-for="v in recent" :key="v.id">
+          <VideoCard :video="v" @play="play(v, recent)" @changed="load()" @liked="(on) => liked(v, on)" @extract="extracting = v" />
         </li>
       </ul>
     </section>
 
-    <LoadMore v-if="items.length < total" :loading="loading" @click="load(true)" />
+    <section v-for="s in sections" :key="s.kind" class="flex flex-col gap-3">
+      <div v-if="!kind" class="flex items-baseline gap-2">
+        <h2 class="text-[19px] font-bold">{{ kindName(s.kind) }} <span class="text-[14px] font-normal text-muted">{{ s.total }}</span></h2>
+        <button v-if="s.total > s.items.length" type="button" class="ml-auto flex items-center gap-0.5 rounded-full px-2 py-1 text-[14px] text-muted hover:bg-surface hover:text-ink" @click="seeAll(s.kind)">
+          {{ t('videos.seeAll') }}<ChevronRight :size="16" :stroke-width="1.6" />
+        </button>
+      </div>
+      <ul class="grid grid-cols-1 gap-x-4 gap-y-6 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4">
+        <li v-for="v in s.items" :key="v.id">
+          <VideoCard :video="v" @play="play(v, s.items)" @changed="load()" @liked="(on) => liked(v, on)" @extract="extracting = v" />
+        </li>
+      </ul>
+    </section>
+
+    <LoadMore v-if="kind && items.length < total" :loading="loading" @click="load(true)" />
 
     <VideoFilesSheet v-if="addingFiles" @close="addingFiles = false" />
     <ExtractStartSheet v-if="extracting" :video="extracting" @close="extracting = null" @queued="(extracting = null), (extractJobs = true)" />

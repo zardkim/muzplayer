@@ -10,9 +10,10 @@ import ChoiceChip from './ChoiceChip.vue'
 import CoverArt from './CoverArt.vue'
 import SearchField from './SearchField.vue'
 
-// Linking a video (ui.videoLink) to its song or its album (ui.videoLinkTab): a keyword (its title to
-// begin with, without [MV], (Official Video) and the like; for an album also without "concert",
-// "showcase"…), the library's songs or albums that match, one picked.
+// Linking a video (ui.videoLink) to its song or its album (ui.videoLinkTab): a keyword, the library's
+// songs or albums that match, one picked. A song is first searched for by the singer and song its
+// title names (/videos/{id}/terms: "DAVICHI(다비치) - 이 사랑 (This Love) 태양의 후예 OST" -> "다비치 이 사랑"),
+// then by fewer words until something is found; an album by the title without [MV], "concert"….
 const { t } = useI18n()
 const ui = useUi()
 const video = ui.videoLink!
@@ -37,6 +38,16 @@ const busy = ref(false)
 const error = ref('')
 let timer: number | undefined
 let asked = 0
+// the singer and song read from the video's title, and the search that found something when the
+// first one found nothing
+const parsed = ref<{ artist: string; title: string; queries: string[] } | null>(null)
+const fellBack = ref<{ q: string; used: string } | null>(null)
+let ours = false // the keyword was set here, not typed: no search of its own
+function setKeyword(v: string) {
+  if (keyword.value === v) return
+  ours = true
+  keyword.value = v
+}
 
 async function search() {
   const q = keyword.value.trim()
@@ -62,16 +73,34 @@ async function search() {
   }
 }
 watch(keyword, () => {
+  fellBack.value = null
+  if (ours) return void (ours = false)
   clearTimeout(timer)
   timer = window.setTimeout(search, 300)
 })
+// a song: each search of the title's terms in turn, until one finds songs
+async function searchSong() {
+  if (!parsed.value) parsed.value = await api<{ artist: string; title: string; queries: string[] }>(`/videos/${video.id}/terms`).catch(() => null)
+  const queries = parsed.value?.queries.length ? parsed.value.queries : [keyword.value]
+  for (const q of queries) {
+    setKeyword(q)
+    await search()
+    if (tab.value !== 'track') return
+    if (tracks.value?.length) {
+      fellBack.value = q === queries[0] ? null : { q: queries[0], used: q }
+      return
+    }
+  }
+  setKeyword(queries[0])
+}
 // the other tab: its own words from the title, searched again
 watch(tab, (v) => {
   clearTimeout(timer)
-  keyword.value = tidy(v === 'album' ? albumWords(video.title) : songWords(video.title))
+  if (v === 'track') return void searchSong()
+  setKeyword(tidy(albumWords(video.title)))
   void search()
 })
-onMounted(search)
+onMounted(() => (tab.value === 'track' ? searchSong() : search()))
 onUnmounted(() => clearTimeout(timer))
 
 async function link(body: { track_id: number } | { album_id: number }, message: string) {
@@ -92,12 +121,16 @@ const pickAlbum = (a: Album) => link({ album_id: a.id }, t('videos.linkedToAlbum
   <BaseModal wide :title="tab === 'album' ? t('videos.linkAlbum') : t('videos.linkTitle')" @close="ui.videoLink = null">
     <div class="flex flex-col gap-3">
       <p class="truncate text-[14px] text-muted">{{ video.title }}</p>
+      <p v-if="tab === 'track' && parsed?.title" class="-mt-2 truncate text-[13px] text-muted">
+        {{ parsed.artist ? t('videos.linkParsedArtist', { artist: parsed.artist, song: parsed.title }) : t('videos.linkParsed', { song: parsed.title }) }}
+      </p>
       <div class="flex gap-2" role="tablist">
         <ChoiceChip tab small :active="tab === 'track'" @click="tab = 'track'">{{ t('videos.linkTabTrack') }}</ChoiceChip>
         <ChoiceChip tab small :active="tab === 'album'" @click="tab = 'album'">{{ t('videos.linkTabAlbum') }}</ChoiceChip>
       </div>
       <p class="text-[13px] text-muted">{{ tab === 'album' ? t('videos.linkAlbumHint') : t('videos.linkHint') }}</p>
       <SearchField v-model="keyword" large input-id="link-q" :placeholder="tab === 'album' ? t('videos.linkAlbumSearch') : t('videos.linkSearch')" @submit="search" />
+      <p v-if="tab === 'track' && fellBack" class="text-[13px] text-muted" role="status">{{ t('videos.linkTried', fellBack) }}</p>
       <p v-if="error" class="text-[14px] text-danger" role="alert">{{ error }}</p>
       <p v-else-if="busy && !results" class="text-[14px] text-muted" role="status">{{ t('common.loading') }}</p>
       <p v-else-if="results && !results.length" class="text-[14px] text-muted">{{ t('videos.linkNone') }}</p>

@@ -238,6 +238,11 @@ check "no linking a video that isn't there" "$(curl -s -b "$A" -o /dev/null -w '
 check "liking a video that isn't there" "$(curl -s -b "$A" -o /dev/null -w '%{http_code}' -X PUT "$BASE/videos/999999/favorite")" 404
 vfile=$(curl -s -b "$A" "$BASE/videos?limit=200" | j 'next((v["id"] for v in d["items"] if v["file_path"]), "")')
 [ -n "$vfile" ] && check "video info: path and codec" "$(curl -s -b "$U" "$BASE/videos/$vfile/info" | j '(d["file"] != "", d["exists"], len(d.get("probe", {}).get("streams", [])) > 0)')" "(True, True, True)"
+check "music videos overview: recent and each kind's first ones" "$(curl -s -b "$U" "$BASE/videos/overview?per=2" | j '(sorted(d), all(len(x["items"]) <= 2 and x["total"] >= len(x["items"]) for x in d["sections"]), len(d["recent"]) <= 2)')" "(['recent', 'sections', 'total'], True, True)"
+[ -n "$vfile" ] && check "video title read as singer and song" "$(curl -s -b "$U" "$BASE/videos/$vfile/terms" | j 'sorted(d)')" "['artist', 'queries', 'title']"
+check "YouTube link checked before adding" "$(curl -s -b "$A" -G "$BASE/videos/youtube-check" --data-urlencode 'video=https://youtu.be/aaaaaaaaaaa' | j '(d["youtube_id"], d["video"])')" "('aaaaaaaaaaa', None)"
+check "only an admin checks YouTube links" "$(curl -s -b "$U" -o /dev/null -w '%{http_code}' "$BASE/videos/youtube-check?video=aaaaaaaaaaa")" 403
+check "song search with a long video title" "$(curl -s -b "$U" -o /dev/null -w '%{http_code}' -G "$BASE/tracks" --data-urlencode 'q=DAVICHI(다비치) - 이 사랑 (This Love) 태양의 후예 OST' --data-urlencode limit=30 --data-urlencode sort=relevance)" 200
 check "no info of a video that isn't there" "$(curl -s -b "$A" -o /dev/null -w '%{http_code}' "$BASE/videos/999999/info")" 404
 check "no similar videos of a video that isn't there" "$(curl -s -b "$A" -o /dev/null -w '%{http_code}' "$BASE/videos/999999/related")" 404
 # music video kinds: everyone sees them, an admin adds, renames, orders and removes them ("other" stays)

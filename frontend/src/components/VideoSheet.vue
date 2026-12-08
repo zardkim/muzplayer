@@ -13,6 +13,7 @@ import { kindKeys, kindName, loadVideoKinds } from '../videoKinds'
 import { youtubeApi, type YTPlayer } from '../youtube'
 import BaseModal from './BaseModal.vue'
 import VideoThumb from './VideoThumb.vue'
+import { registeredMessage, useRegistered } from '../youtubeCheck'
 
 // Videos of an album or a song (ui.videoTarget): watch them with YouTube's own player (or, for a
 // file on the NAS linked to it, the browser's), add more from a YouTube search (or a pasted link). Videos never go into the music queue: YouTube's terms
@@ -35,6 +36,7 @@ const q = ref('')
 const results = ref<VideoResult[] | null>(null)
 const searching = ref(false)
 const link = ref('')
+const registered = useRegistered(link) // a pasted link registered already: said so, not added again
 const error = ref('')
 
 const base = computed(() => (target.value.albumId ? `/albums/${target.value.albumId}` : `/tracks/${target.value.trackId}`))
@@ -283,9 +285,10 @@ const thumb = (id: string | null) => (id ? `https://i.ytimg.com/vi/${id}/mqdefau
         <form class="flex gap-2" @submit.prevent="picking = 'link'">
           <label for="video-link" class="sr-only">{{ t('videos.paste') }}</label>
           <input id="video-link" v-model="link" inputmode="url" maxlength="500" :placeholder="t('videos.pastePlaceholder')" class="h-11 min-w-0 flex-1 rounded-full bg-bg px-4 text-[15px] outline-none focus:ring-2 focus:ring-ink" />
-          <button type="submit" class="h-11 flex-none rounded-full border border-line-strong bg-bg px-4 text-[15px] disabled:opacity-40" :disabled="link.trim().length < 11">{{ t('videos.register') }}</button>
+          <button type="submit" class="h-11 flex-none rounded-full border border-line-strong bg-bg px-4 text-[15px] disabled:opacity-40" :disabled="link.trim().length < 11 || !!registered">{{ t('videos.register') }}</button>
         </form>
-        <div v-if="picking === 'link' && link.trim().length >= 11" class="flex flex-wrap items-center gap-1.5 rounded-xl bg-bg p-2">
+        <p v-if="registered" class="text-[13px] leading-relaxed text-danger" role="status">{{ registeredMessage(registered) }}</p>
+        <div v-if="picking === 'link' && link.trim().length >= 11 && !registered" class="flex flex-wrap items-center gap-1.5 rounded-xl bg-bg p-2">
           <span class="px-1 text-[13px] text-muted">{{ t('videos.pickKind') }}</span>
           <button v-for="k in kindKeys" :key="k" type="button" class="pill-sm" @click="add(link, k)">
             {{ kindName(k) }}

@@ -17,7 +17,7 @@ from sqlalchemy import case, delete, exists, func, literal, or_, select, update
 from sqlalchemy.exc import IntegrityError
 from sqlalchemy.orm import Session, aliased
 
-from .. import search_index, video_thumbs, youtube
+from .. import search_index, video_thumbs, video_titles, youtube
 from ..cache import YEAR
 from ..config import settings
 from ..db import get_db
@@ -131,16 +131,57 @@ def all_videos(
     if album_id is not None:
         cond.append(Video.album_id == album_id)
     total = db.scalar(select(func.count()).select_from(_listing(user.id).where(*cond).subquery()))
+    rows = db.execute(_listing(user.id).where(*cond).order_by(*_order(sort)).offset(offset).limit(limit))
+    return {"items": [list_item(r, user) for r in rows], "total": total}
+
+
+def _order(sort: str) -> list:
     # artist: the song's, else the album's, else the channel; a NAS file without any comes last
     artist = func.lower(func.coalesce(func.nullif(Track.artist_text, ""), Artist.name, func.nullif(Video.channel, "")))
-    order = {
+    return {
         "recent": [Video.created_at.desc(), Video.id.desc()],
         "oldest": [Video.created_at, Video.id],
         "title": [func.lower(Video.title), Video.id],
         "artist": [artist.nulls_last(), func.lower(Video.title), Video.id],
     }[sort]
-    rows = db.execute(_listing(user.id).where(*cond).order_by(*order).offset(offset).limit(limit))
-    return {"items": [list_item(r, user) for r in rows], "total": total}
+
+
+@router.get("/videos/overview")
+def videos_overview(
+    q: str = Query("", max_length=200),
+    liked: bool = False,
+    sort: str = Query("recent", pattern="^(recent|oldest|title|artist)$"),
+    per: int = Query(10, ge=1, le=50),
+    user: User = Depends(current_user),
+    db: Session = Depends(get_db, scope="function"),
+):
+    """The Music videos page with every kind: the videos added last ("recent"), and of each kind
+    the first `per` (in the order asked) with how many it has; all of a kind is /videos?kind=."""
+    cond = [_matches(q.strip())] if q.strip() else []
+    if liked:
+        cond.append(_liked(user.id))
+    order = _order(sort)
+    ranked = (
+        _listing(user.id).where(*cond)
+        .with_only_columns(
+            Video.id, Video.kind,
+            func.row_number().over(partition_by=Video.kind, order_by=order).label("n"),
+            func.count().over(partition_by=Video.kind).label("total"),
+        )
+        .subquery()
+    )
+    picked = db.execute(select(ranked.c.id, ranked.c.kind, ranked.c.total).where(ranked.c.n <= per)).all()
+    counts = {kind: total for _, kind, total in picked}
+    by_id = {r[0].id: list_item(r, user) for r in db.execute(_listing(user.id).where(Video.id.in_([i for i, _, _ in picked] or [-1])).order_by(*order))}
+    sections: dict[str, list] = {}
+    for item in by_id.values():
+        sections.setdefault(item["kind"], []).append(item)
+    recent = [list_item(r, user) for r in db.execute(_listing(user.id).where(*cond).order_by(*_order("recent")).limit(per))]
+    return {
+        "recent": recent,
+        "sections": [{"kind": k, "total": counts[k], "items": items} for k, items in sections.items()],
+        "total": sum(counts.values()),
+    }
 
 
 # ---- what is like a video (the video player, under it) ----
@@ -248,16 +289,33 @@ def search_videos(
     _: User = Depends(admin_user),
     db: Session = Depends(get_db, scope="function"),
 ):
-    """YouTube search results to pick from (adding videos is an admin's); `added` marks those already on this album/song."""
+    """YouTube search results to pick from (adding videos is an admin's); `added` marks those registered
+    already (anywhere: a YouTube video is registered once)."""
     try:
         results = youtube.search(q.strip())
     except youtube.YoutubeError as exc:
         raise api_error(503 if exc.code == "youtube_unreachable" else 400, exc.code) from None
-    added: set[str] = set()
-    if album_id or track_id:
-        cond = Video.album_id == album_id if album_id else Video.track_id == track_id
-        added = set(db.scalars(select(Video.youtube_id).where(cond)))
+    added = set(db.scalars(select(Video.youtube_id).where(Video.youtube_id.in_([r["youtube_id"] for r in results] or [""]))))
     return {"items": [{**r, "added": r["youtube_id"] in added} for r in results]}
+
+
+def _registered(db: Session, youtube_id: str) -> Video | None:
+    """The video registered with this YouTube video already (the first, if an older version let it in twice)."""
+    return db.scalars(select(Video).where(Video.youtube_id == youtube_id).order_by(Video.id).limit(1)).first()
+
+
+@router.get("/videos/youtube-check")
+def youtube_check(
+    video: str = Query(min_length=1, max_length=500),
+    user: User = Depends(admin_user),
+    db: Session = Depends(get_db, scope="function"),
+):
+    """Before adding a pasted link: {"youtube_id", "video": the one registered with it already, or null}
+    (it can't be added again)."""
+    youtube_id = youtube.video_id(video)
+    found = _registered(db, youtube_id) if youtube_id else None
+    row = db.execute(_listing(user.id).where(Video.id == found.id)).one() if found else None
+    return {"youtube_id": youtube_id, "video": list_item(row, user) if row else None}
 
 
 class VideoIn(BaseModel):
@@ -283,6 +341,8 @@ def add_video(body: VideoIn, user: User = Depends(admin_user), db: Session = Dep
         raise api_error(404, "not_found")
     if body.track_id is not None and db.get(Track, body.track_id) is None:
         raise api_error(404, "not_found")
+    if _registered(db, youtube_id) is not None:  # once only, wherever it is (its song or album can be changed)
+        raise api_error(409, "video_exists")
     try:
         info = youtube.check(youtube_id)  # exists, may be embedded; its title and channel
     except youtube.YoutubeError as exc:
@@ -750,6 +810,16 @@ def _stream(kind: str, codec: str, lang: str, rest: str) -> dict:
         "bitrate": int(kbps.group(1)) if kbps else None,
         "details": rest.strip(" ,"),
     }
+
+
+@router.get("/videos/{video_id}/terms")
+def link_terms(video_id: int, _: User = Depends(current_user), db: Session = Depends(get_db, scope="function")):
+    """Linking a video to its song: the singer and song its title names, and what to search the
+    library for, most precise first (video_titles.search_terms)."""
+    video = db.get(Video, video_id)
+    if video is None:
+        raise api_error(404, "not_found")
+    return video_titles.search_terms(video.title, video.channel or "")
 
 
 @router.get("/videos/{video_id}/info")

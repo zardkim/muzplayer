@@ -23,7 +23,8 @@ import re
 import threading
 import unicodedata
 
-from sqlalchemy import ColumnElement, false, func, or_, select, update
+from sqlalchemy import ColumnElement, Integer, any_, bindparam, false, func, or_, select, update
+from sqlalchemy.dialects.postgresql import ARRAY
 from sqlalchemy.orm import Session
 
 from . import artist_links
@@ -87,7 +88,9 @@ def matches(column, q: str, artist=None, db: Session | None = None) -> list[Colu
     """Conditions for a query: each of its words somewhere in the column's search_text, or (with
     `artist`, a song's or album's artist id column, and `db`) among the other names of its artist.
     Only artists with other names (looked up, or merged into them) are asked for: the others' name
-    is in the song's or album's own text already. Their ids go in as a list, so the indexes still serve."""
+    is in the song's or album's own text already. Their ids go in as one array (= ANY: the indexes
+    still serve), not one parameter each: a short word ("이") may match tens of thousands of artists,
+    past the 65535 parameters a query can have."""
     words = list(dict.fromkeys(norm(q).split()))[:MAX_WORDS]
     if not words:  # only punctuation ("!!!"): nothing matches, rather than everything
         return [false()]
@@ -95,7 +98,7 @@ def matches(column, q: str, artist=None, db: Session | None = None) -> list[Colu
     for w in words:
         pattern = f"%{_escape(w)}%"
         ids = list(db.scalars(select(Artist.id).where(Artist.search_text.like(pattern), _has_other_names()))) if artist is not None and db is not None else []
-        out.append(or_(column.like(pattern), artist.in_(ids)) if ids else column.like(pattern))
+        out.append(or_(column.like(pattern), artist == any_(bindparam(None, ids, type_=ARRAY(Integer)))) if ids else column.like(pattern))
     return out
 
 

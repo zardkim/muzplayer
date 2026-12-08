@@ -43,7 +43,7 @@ from bs4 import BeautifulSoup
 from PIL import Image
 from sqlalchemy import func, select
 
-from . import ai_banner, appconf, artist_aliases, lyrics_fetch, net, search_index, transcode
+from . import ai_banner, appconf, artist_aliases, lyrics_fetch, net, search_index, transcode, video_titles
 from .config import settings
 from .db import SessionLocal
 from .library_paths import extract_top, library_path, library_rel
@@ -504,29 +504,7 @@ def _why(message: str) -> str:
 
 
 # ---- 2. tags and cover ----
-_NOISE = re.compile(
-    r"\s*[\[(【](?:[^\])】]*?\b(?:mv|m/v|official|music video|lyric[s]?|audio|teaser|4k|hd|live clip|performance video|special clip)\b[^\])】]*)[\])】]\s*",
-    re.I,
-)
-_TRAILER = re.compile(r"\s*(?:\||｜|/)\s*.*$")  # "Title | Channel" or "Title / 가사"
-
-
-def parse_title(title: str, channel: str) -> tuple[str, str]:
-    """(artist, title) from a video title: "[MV] 아이유(IU) - 밤편지" -> ("아이유(IU)", "밤편지")."""
-    t = unicodedata.normalize("NFC", title or "")
-    t = _NOISE.sub(" ", t)
-    t = re.sub(r"^\s*\[[^\]]*\]\s*", "", t)  # a leading [tag] of any kind ([STATION], [Special])
-    t = _TRAILER.sub("", t) if " - " in t.split("|")[0] else t
-    t = re.sub(r"\s+(?:official\s+)?(?:m/?v|music video|lyric video|performance video)\b", "", t, flags=re.I)  # a bare "Official MV"
-    t = " ".join(t.split()).strip(" -–")
-    m = re.match(r"^(.+?)\s+[-–—]\s+(.+)$", t)
-    if m:
-        return m.group(1).strip(), m.group(2).strip()
-    m = re.match(r"""^(.+?)\s*['‘’"“]([^'‘’"“”]+)['’"”]\s*(.*)$""", t)  # BTS (방탄소년단) 'Dynamite'
-    if m:
-        return m.group(1).strip(), " ".join(f"{m.group(2)} {m.group(3)}".split())
-    artist = re.sub(r"\s*(?:-\s*Topic|VEVO|Official)$", "", channel or "", flags=re.I).strip()
-    return artist, t
+parse_title = video_titles.split  # (artist, title) from a video title
 
 
 def _tags(source: dict, info: dict) -> tuple[dict, bytes | None]:
