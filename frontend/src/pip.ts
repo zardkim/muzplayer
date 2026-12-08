@@ -10,8 +10,9 @@ import type { VideoListItem } from './types'
 type DocPip = { requestWindow(o: { width: number; height: number }): Promise<Window>; window: Window | null }
 const docPip = () => (window as unknown as { documentPictureInPicture?: DocPip }).documentPictureInPicture
 
+// YouTube's player wants to know the site it is on (else error 153): the origin, and a Referer
 export const youtubeEmbed = (id: string, start: number) =>
-  `https://www.youtube-nocookie.com/embed/${id}?autoplay=1&playsinline=1&rel=0&start=${Math.floor(start)}`
+  `https://www.youtube-nocookie.com/embed/${id}?autoplay=1&playsinline=1&rel=0&start=${Math.floor(start)}&origin=${encodeURIComponent(location.origin)}`
 
 export async function openPip(video: VideoListItem, start = 0): Promise<void> {
   const ui = useUi()
@@ -38,8 +39,9 @@ function fill(w: Window, video: VideoListItem, start: number) {
   d.body.style.cssText = 'margin:0;background:#000;overflow:hidden'
   let el: HTMLIFrameElement | HTMLVideoElement
   if (video.youtube_id) {
+    // the PiP window has no address of its own, so no Referer: YouTube's player opened from a page of the app
     el = d.createElement('iframe')
-    el.src = youtubeEmbed(video.youtube_id, start)
+    el.src = `${location.origin}/pip-youtube.html?v=${encodeURIComponent(video.youtube_id)}&t=${Math.floor(start)}`
     el.allow = 'autoplay; encrypted-media; fullscreen; picture-in-picture'
     el.setAttribute('allowfullscreen', '')
   } else {

@@ -28,6 +28,7 @@ function expand() {
         :title="pip.video.title"
         allow="autoplay; encrypted-media; fullscreen; picture-in-picture"
         allowfullscreen
+        referrerpolicy="strict-origin-when-cross-origin"
         class="absolute inset-0 h-full w-full border-0"
       />
       <video

@@ -2,6 +2,10 @@
 
 muzplayer의 버전별 변경 사항입니다(개발 계획서 `music_player_plan.md`의 변경 이력에서 만듦).
 
+## 0.82.1 — 2026-12-08
+
+PIP 창의 유튜브 영상이 '오류 153'(플레이어가 Referer를 못 받음)으로 재생되지 않던 것 고침 — 크롬·엣지의 PIP 창은 주소 없는 문서라 그 안의 YouTube iframe이 Referer 없이 요청됨. PIP 창에는 앱의 중계 페이지(`pip-youtube.html`)를 띄우고 그 안에서 YouTube 플레이어를 엶(Referer와 `origin`). 떠 있는 플레이어에도 `origin`·referrerpolicy 명시
+
 ## 0.82.0 — 2026-12-08
 
 색상 아이콘(`TintIcon`: 테마의 글자·배경색과 섞어 모든 테마에서 읽힘) — 뮤직 영상 분류(`videoKinds.kindStyle`: 기본 6개 고정, 관리자 분류는 이름으로), 사이드바 메뉴(차트·테마 트로피, 뮤직 영상 화면 재생, 내 음악 사람 원형)와 재생목록 항목(기본·스마트·공유·영상). 뮤직 영상 PIP(`pip.ts`): 크롬·엣지는 Document Picture-in-Picture 창, 그 밖에는 페이지를 옮겨도 남는 떠 있는 플레이어(`PipFloat`); 카드 ⋮ 메뉴, 카드 재생 중, 큰 플레이어에서 보던 시점부터
