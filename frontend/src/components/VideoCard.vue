@@ -1,14 +1,16 @@
 <script setup lang="ts">
 import { onMounted, onUnmounted, ref } from 'vue'
 import { useI18n } from 'vue-i18n'
-import { AudioLines, ChevronDown, Disc3, EllipsisVertical, Heart, ImagePlus, Info, ListPlus, Music2, Pencil, Play, Tag, Trash2, Unlink } from '@lucide/vue'
+import { AudioLines, ChevronDown, Disc3, EllipsisVertical, Heart, ImagePlus, Info, ListPlus, Music2, Pencil, PictureInPicture2, Play, Trash2, Unlink } from '@lucide/vue'
 import { api } from '../api'
 import { errorMessage } from '../i18n'
 import { useUi } from '../stores/ui'
 import { type VideoKind, type VideoListItem } from '../types'
-import { kindKeys, kindName, loadVideoKinds } from '../videoKinds'
+import { kindKeys, kindName, kindStyle, loadVideoKinds } from '../videoKinds'
+import TintIcon from './TintIcon.vue'
 import CoverArt from './CoverArt.vue'
 import InlineVideo from './InlineVideo.vue'
+import { openPip } from '../pip'
 import VideoInfoSheet from './VideoInfoSheet.vue'
 import VideoThumb from './VideoThumb.vue'
 import YoutubeIcon from './YoutubeIcon.vue'
@@ -130,6 +132,7 @@ onUnmounted(() => document.removeEventListener('click', outside))
         </button>
         <div v-if="menu" class="absolute right-0 z-30 flex w-56 flex-col overflow-hidden rounded-2xl border border-line bg-bg py-1.5 text-[14px] shadow-xl" :class="menuUp ? 'bottom-9' : 'top-9'">
           <!-- its details: everyone -->
+          <button type="button" class="flex items-center gap-3 px-4 py-2.5 text-left hover:bg-surface" @click="(menu = false), openPip(video)"><PictureInPicture2 :size="16" :stroke-width="1.6" class="flex-none text-muted" />{{ t('videos.pip') }}</button>
           <button type="button" class="flex items-center gap-3 px-4 py-2.5 text-left hover:bg-surface" @click="(menu = false), (infoOpen = true)"><Info :size="16" :stroke-width="1.6" class="flex-none text-muted" />{{ t('videoInfo.menu') }}</button>
           <template v-if="video.can_edit">
             <div class="my-1 border-t border-line" />
@@ -174,18 +177,18 @@ onUnmounted(() => document.removeEventListener('click', outside))
           :aria-expanded="video.can_edit ? kindMenu : undefined"
           @click="video.can_edit && (kindMenu = !kindMenu)"
         >
-          <Tag :size="15" :stroke-width="1.5" />{{ kindName(video.kind) }}<ChevronDown v-if="video.can_edit" :size="14" :stroke-width="1.5" />
+          <TintIcon :icon="kindStyle(video.kind).icon" :tint="kindStyle(video.kind).tint" :size="15" />{{ kindName(video.kind) }}<ChevronDown v-if="video.can_edit" :size="14" :stroke-width="1.5" />
         </button>
         <div v-if="kindMenu" class="absolute left-0 top-9 z-30 flex w-40 flex-col overflow-hidden rounded-2xl border border-line bg-bg py-1.5 text-[14px] shadow-xl">
           <button
             v-for="k in kindKeys"
             :key="k"
             type="button"
-            class="px-4 py-2 text-left hover:bg-surface"
+            class="flex items-center gap-2 px-4 py-2 text-left hover:bg-surface"
             :class="video.kind === k ? 'font-medium text-accent' : ''"
             :disabled="video.kind === k"
             @click="setKind(k)"
-          >{{ kindName(k) }}</button>
+          ><TintIcon :icon="kindStyle(k).icon" :tint="kindStyle(k).tint" :size="15" />{{ kindName(k) }}</button>
         </div>
       </span>
       <button type="button" class="grid size-9 place-items-center rounded-full text-muted hover:bg-surface hover:text-ink" :aria-label="t('videos.addToPlaylist')" :title="t('videos.addToPlaylist')" @click="ui.videoPick = [video]">

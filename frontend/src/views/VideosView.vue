@@ -1,13 +1,14 @@
 <script setup lang="ts">
 import { computed, onMounted, ref, watch } from 'vue'
 import { useI18n } from 'vue-i18n'
-import { ArrowDownUp, AudioLines, ChevronRight, FolderPlus, Heart, LayoutGrid, Play, Shuffle, Tags } from '@lucide/vue'
+import { ArrowDownUp, AudioLines, ChevronRight, FolderPlus, Heart, LayoutGrid, Play, Shuffle, Sparkles, Tags } from '@lucide/vue'
 import { api, query } from '../api'
 import { errorMessage } from '../i18n'
 import { useAuth } from '../stores/auth'
 import { useUi } from '../stores/ui'
 import { type VideoKind, type VideoListItem } from '../types'
-import { kindKeys, kindName, loadVideoKinds } from '../videoKinds'
+import { kindKeys, kindName, kindStyle, loadVideoKinds } from '../videoKinds'
+import TintIcon from '../components/TintIcon.vue'
 import PageHeader from '../components/PageHeader.vue'
 import SearchField from '../components/SearchField.vue'
 import SelectPill from '../components/SelectPill.vue'
@@ -193,7 +194,7 @@ function playAll(shuffle: boolean) {
 
     <!-- every kind: the videos added last first -->
     <section v-if="showRecent" class="flex flex-col gap-3">
-      <h2 class="text-[19px] font-bold">{{ t('videos.recentUpdated') }}</h2>
+      <h2 class="flex items-center gap-2.5 text-[19px] font-bold"><TintIcon :icon="Sparkles" tint="#ffb224" :box="32" :size="18" />{{ t('videos.recentUpdated') }}</h2>
       <ul class="grid grid-cols-1 gap-x-4 gap-y-6 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4">
         <li v-for="v in recent" :key="v.id">
           <VideoCard :video="v" @play="play(v, recent)" @changed="load()" @liked="(on) => liked(v, on)" @extract="extracting = v" />
@@ -202,8 +203,11 @@ function playAll(shuffle: boolean) {
     </section>
 
     <section v-for="s in sections" :key="s.kind" class="flex flex-col gap-3">
-      <div v-if="!kind" class="flex items-baseline gap-2">
-        <h2 class="text-[19px] font-bold">{{ kindName(s.kind) }} <span class="text-[14px] font-normal text-muted">{{ s.total }}</span></h2>
+      <div v-if="!kind" class="flex items-center gap-2">
+        <h2 class="flex items-center gap-2.5 text-[19px] font-bold">
+          <TintIcon :icon="kindStyle(s.kind).icon" :tint="kindStyle(s.kind).tint" :box="32" :size="18" />{{ kindName(s.kind) }}
+          <span class="text-[14px] font-normal text-muted">{{ s.total }}</span>
+        </h2>
         <button v-if="s.total > s.items.length" type="button" class="ml-auto flex items-center gap-0.5 rounded-full px-2 py-1 text-[14px] text-muted hover:bg-surface hover:text-ink" @click="seeAll(s.kind)">
           {{ t('videos.seeAll') }}<ChevronRight :size="16" :stroke-width="1.6" />
         </button>

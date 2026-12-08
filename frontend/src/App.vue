@@ -2,7 +2,8 @@
 import { computed, nextTick, provide, reactive, ref, watch } from 'vue'
 import { isNavigationFailure, NavigationFailureType, useRoute, useRouter, type RouteLocationRaw } from 'vue-router'
 import { useI18n } from 'vue-i18n'
-import { ArrowLeft, ArrowRight, ArrowUp, BookHeadphones, ChartNoAxesColumn, Clapperboard, ChevronDown, ChevronLeft, ChevronUp, Heart, History, House, LibraryBig, ListMusic, PanelLeftClose, PanelLeftOpen, Radio, RefreshCw, Search, User } from '@lucide/vue'
+import { ArrowLeft, ArrowRight, ArrowUp, BookHeadphones, ChevronDown, ChevronLeft, ChevronUp, CircleUserRound, Heart, History, House, LibraryBig, ListMusic, ListVideo, MonitorPlay, PanelLeftClose, PanelLeftOpen, Radio, RefreshCw, Search, Sparkles, Star, Trophy, Users } from '@lucide/vue'
+import TintIcon from './components/TintIcon.vue'
 import { api, setUnauthorizedHandler } from './api'
 import { appConfig } from './config'
 import { coverGlow } from './coverColor'
@@ -37,6 +38,7 @@ import VideoSheet from './components/VideoSheet.vue'
 import QueuePanel from './components/QueuePanel.vue'
 import SearchBox from './components/SearchBox.vue'
 import VideoPlayer from './components/VideoPlayer.vue'
+import PipFloat from './components/PipFloat.vue'
 import VideoPlaylistPicker from './components/VideoPlaylistPicker.vue'
 import VideoLinkSheet from './components/VideoLinkSheet.vue'
 import StationBadge from './components/StationBadge.vue'
@@ -183,27 +185,38 @@ function search() {
   if (searchBooks.value) router.replace({ query: { ...route.query, q: q || undefined } })
   else if (q) router.push({ name: 'search', query: { q } })
 }
-const libraryItem = computed(() => ({ key: 'library', to: ui.views.library || '/albums', label: 'nav.libraryMenu', icon: LibraryBig }))
-const books = { key: 'books', to: '/books', label: 'nav.audiobooks', icon: BookHeadphones }
+const libraryItem = computed(() => ({ key: 'library', to: ui.views.library || '/albums', label: 'nav.libraryMenu', icon: LibraryBig, tint: '#30a46c' }))
+const books = { key: 'books', to: '/books', label: 'nav.audiobooks', icon: BookHeadphones, tint: '#12a594' }
+// the sidebar: each its own icon and colour (TintIcon: right in every theme)
 const sideNav = computed(() => [
-  { key: 'home', to: '/', label: 'nav.home', icon: House },
-  { key: 'explore', to: '/search', label: 'nav.search', icon: Search },
+  { key: 'home', to: '/', label: 'nav.home', icon: House, tint: '#f76b15' },
+  { key: 'explore', to: '/search', label: 'nav.search', icon: Search, tint: '#0090ff' },
   libraryItem.value,
-  { key: 'charts', to: '/charts', label: 'nav.charts', icon: ChartNoAxesColumn },
-  { key: 'radio', to: '/radio', label: 'nav.radio', icon: Radio },
-  { key: 'videos', to: '/videos', label: 'nav.videos', icon: Clapperboard },
+  { key: 'charts', to: '/charts', label: 'nav.charts', icon: Trophy, tint: '#e2a336' },
+  { key: 'radio', to: '/radio', label: 'nav.radio', icon: Radio, tint: '#e5484d' },
+  { key: 'videos', to: '/videos', label: 'nav.videos', icon: MonitorPlay, tint: '#d6409f' },
   ...(appConfig.audiobooks ? [books] : []),
-  { key: 'favorites', to: '/favorites', label: 'nav.favorites', icon: Heart },
-  { key: 'mymusic', to: '/library', label: 'nav.myMusic', icon: User },
+  { key: 'favorites', to: '/favorites', label: 'nav.favorites', icon: Heart, tint: '#f0243c' },
+  { key: 'mymusic', to: '/library', label: 'nav.myMusic', icon: CircleUserRound, tint: '#8e4ec6' },
 ])
+const PLAYLISTS_TINT = '#3e63dd'
+const HISTORY_TINT = '#a18072'
+// a list in the sidebar: the default one, a smart one, a shared one, a video list, any other
+function listIcon(route: string, p: { is_default?: boolean; kind?: string; is_shared?: boolean }) {
+  if (route === 'video-playlist') return { icon: ListVideo, tint: '#d6409f' }
+  if (p.is_default) return { icon: Star, tint: '#ffb224' }
+  if (p.kind === 'smart') return { icon: Sparkles, tint: '#6e56cf' }
+  if (p.is_shared) return { icon: Users, tint: '#12a594' }
+  return { icon: ListMusic, tint: PLAYLISTS_TINT }
+}
 // (phone) my music before the library
 const tabs = computed(() => [
   { key: 'home', to: '/', label: 'nav.home', icon: House },
-  { key: 'mymusic', to: '/library', label: 'nav.myMusic', icon: User },
+  { key: 'mymusic', to: '/library', label: 'nav.myMusic', icon: CircleUserRound },
   libraryItem.value,
-  { key: 'charts', to: '/charts', label: 'nav.charts', icon: ChartNoAxesColumn },
+  { key: 'charts', to: '/charts', label: 'nav.charts', icon: Trophy },
   { key: 'radio', to: '/radio', label: 'nav.radio', icon: Radio },
-  { key: 'videos', to: '/videos', label: 'nav.videos', icon: Clapperboard },
+  { key: 'videos', to: '/videos', label: 'nav.videos', icon: MonitorPlay },
   ...(appConfig.audiobooks ? [books] : []),
   { key: 'explore', to: '/search', label: 'nav.explore', icon: Search },
 ])
@@ -359,7 +372,7 @@ const barHidden = computed(() => ui.barHidden && route.name !== 'playing')
         :title="ui.sidebarCollapsed ? t(item.label) : undefined"
         :aria-label="ui.sidebarCollapsed ? t(item.label) : undefined"
       >
-        <component :is="item.icon" :size="20" :stroke-width="1.4" class="flex-none" /><span v-if="!ui.sidebarCollapsed" class="truncate">{{ t(item.label) }}</span>
+        <TintIcon :icon="item.icon" :tint="item.tint" :box="30" :size="17" /><span v-if="!ui.sidebarCollapsed" class="truncate">{{ t(item.label) }}</span>
       </RouterLink>
       <!-- playlists: the menu (a click folds what's under it), and under it recently played, mine, the shared ones and my video lists -->
       <RouterLink
@@ -370,7 +383,7 @@ const barHidden = computed(() => ui.barHidden && route.name !== 'playing')
         :title="t('nav.playlistsAll')"
         :aria-label="t('nav.playlistsAll')"
       >
-        <ListMusic :size="20" :stroke-width="1.4" class="flex-none" />
+        <TintIcon :icon="ListMusic" :tint="PLAYLISTS_TINT" :box="30" :size="17" />
       </RouterLink>
       <div v-else class="mt-4 flex h-11 flex-none items-center rounded-full text-base" :class="active('playlists', '/playlists') ? 'bg-surface-2 font-medium' : 'font-light'">
         <button
@@ -379,7 +392,7 @@ const barHidden = computed(() => ui.barHidden && route.name !== 'playing')
           :aria-expanded="!folded('nav.playlistsAll')"
           @click="fold('nav.playlistsAll')"
         >
-          <ListMusic :size="20" :stroke-width="1.4" class="flex-none" /><span class="truncate">{{ t('nav.playlistsAll') }}</span>
+          <TintIcon :icon="ListMusic" :tint="PLAYLISTS_TINT" :box="30" :size="17" /><span class="truncate">{{ t('nav.playlistsAll') }}</span>
           <ChevronDown :size="16" :stroke-width="1.6" class="flex-none text-subtle transition-transform" :class="folded('nav.playlistsAll') ? '-rotate-90' : ''" />
         </button>
         <RouterLink to="/playlists" class="mr-1.5 flex-none rounded-full px-2.5 py-1 text-[13px] font-light text-muted hover:bg-surface hover:text-ink">{{ t('playlists.manage') }}</RouterLink>
@@ -395,7 +408,7 @@ const barHidden = computed(() => ui.barHidden && route.name !== 'playing')
         :title="ui.sidebarCollapsed ? t('nav.history') : undefined"
         :aria-label="ui.sidebarCollapsed ? t('nav.history') : undefined"
       >
-        <History :size="ui.sidebarCollapsed ? 20 : 16" :stroke-width="1.4" class="flex-none" /><span v-if="!ui.sidebarCollapsed" class="truncate">{{ t('nav.history') }}</span>
+        <TintIcon :icon="History" :tint="HISTORY_TINT" :box="ui.sidebarCollapsed ? 30 : 0" :size="ui.sidebarCollapsed ? 17 : 16" /><span v-if="!ui.sidebarCollapsed" class="truncate">{{ t('nav.history') }}</span>
       </RouterLink>
       <template v-if="!ui.sidebarCollapsed && !folded('nav.playlistsAll')">
         <template v-for="group in sidePlaylists" :key="group.label">
@@ -412,9 +425,10 @@ const barHidden = computed(() => ui.barHidden && route.name !== 'playing')
             v-for="p in folded(group.label) ? [] : group.items.slice(0, SIDE_LISTS)"
             :key="p.id"
             :to="{ name: group.route, params: { id: p.id } }"
-            class="flex h-9 flex-none items-center truncate rounded-full pl-11 pr-3.5 text-[15px]"
+            class="flex h-9 flex-none items-center gap-3 truncate rounded-full pl-11 pr-3.5 text-[15px]"
             :class="route.name === group.route && route.params.id === String(p.id) ? 'bg-surface-2' : 'font-light hover:bg-surface'"
           >
+            <TintIcon :icon="listIcon(group.route, p).icon" :tint="listIcon(group.route, p).tint" :size="16" />
             <span class="truncate">{{ p.name }}</span>
           </RouterLink>
           <RouterLink
@@ -571,6 +585,7 @@ const barHidden = computed(() => ui.barHidden && route.name !== 'playing')
     <LyricsAdminSheet v-if="ui.lyricsAdmin" :key="`a${ui.lyricsAdmin.trackId}`" />
     <VideoSheet v-if="ui.videoTarget" :key="`${ui.videoTarget.albumId}-${ui.videoTarget.trackId}`" />
     <VideoPlayer v-if="ui.videoQueue" />
+    <PipFloat v-if="ui.pip" :key="ui.pip.video.id" />
     <VideoPlaylistPicker v-if="ui.videoPick" />
     <VideoLinkSheet v-if="ui.videoLink" :key="ui.videoLink.id" />
   </div>

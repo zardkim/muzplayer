@@ -102,6 +102,7 @@ export const useUi = defineStore('ui', () => {
   // a NAS video's thumbnail made again: its new address (the browser keeps the old one a day)
   const thumbBust = ref<Record<number, number>>({})
   const inlineVideo = ref<number | null>(null) // the video card playing in place (InlineVideo.vue)
+  const pip = ref<{ video: import('../types').VideoListItem; start: number } | null>(null) // the floating picture-in-picture player (pip.ts)
   // a video whose song or album is being picked (App.vue: search by a keyword, pick one)
   const videoLink = ref<import('../types').VideoListItem | null>(null)
   const videoLinkTab = ref<'track' | 'album'>('track')
@@ -171,7 +172,7 @@ export const useUi = defineStore('ui', () => {
   const playerTab = ref<'lyrics' | 'queue'>('lyrics')
 
   return {
-    radio, toast, notify, playerOpen, queueOpen, playlistPicker, lyricsOpen, libraryCheckedAt, videoTarget, lyricsTarget, lyricsAdmin, videoChanged, videoQueue, videoPick, thumbBust, inlineVideo, videoLink, videoLinkTab, videoLinked,
+    radio, toast, notify, playerOpen, queueOpen, playlistPicker, lyricsOpen, libraryCheckedAt, videoTarget, lyricsTarget, lyricsAdmin, videoChanged, videoQueue, videoPick, thumbBust, inlineVideo, pip, videoLink, videoLinkTab, videoLinked,
     barHidden, sidebarCollapsed, sidebarWidth, views, theme, appIcon, playerPrefs, wide, playerTab,
   }
 })

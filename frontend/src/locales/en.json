@@ -1498,6 +1498,8 @@
     "addVideos": "Add videos to ‘{name}’",
     "addVideosButton": "Add videos",
     "searchVideos": "Search videos, songs, artists",
+    "pip": "Picture in picture",
+    "pipClose": "Close picture in picture",
     "alreadyRegistered": "Already registered: ‘{title}’ ({where}). A video can be registered only once.",
     "registeredOnSong": "on the song ‘{name}’",
     "registeredOnAlbum": "on the album ‘{name}’",

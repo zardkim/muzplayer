@@ -1,7 +1,8 @@
 <script setup lang="ts">
 import { onDeactivated, onMounted, onUnmounted, ref, watch } from 'vue'
 import { useI18n } from 'vue-i18n'
-import { ExternalLink, Maximize2, X } from '@lucide/vue'
+import { ExternalLink, Maximize2, PictureInPicture2, X } from '@lucide/vue'
+import { openPip } from '../pip'
 import { usePlayer } from '../stores/player'
 import { useUi } from '../stores/ui'
 import type { VideoListItem } from '../types'
@@ -24,6 +25,13 @@ function pauseMusic() {
 }
 function close() {
   if (ui.inlineVideo === props.video.id) ui.inlineVideo = null
+}
+// picture-in-picture from where it is; this one stops
+const fileEl = ref<HTMLVideoElement | null>(null)
+function pip() {
+  const at = fileEl.value?.currentTime ?? yt?.getCurrentTime?.() ?? 0
+  void openPip(props.video, at)
+  close()
 }
 
 onMounted(async () => {
@@ -63,6 +71,7 @@ onDeactivated(close)
   <div class="relative aspect-video overflow-hidden rounded-xl bg-black">
     <video
       v-if="!video.youtube_id"
+      ref="fileEl"
       :src="`/api/v1/videos/${video.id}/file`"
       controls
       autoplay
@@ -81,6 +90,9 @@ onDeactivated(close)
     </div>
     <!-- top right, clear of YouTube's own controls (bottom) and title (top left) -->
     <div class="absolute right-1.5 top-1.5 flex gap-1">
+      <button type="button" class="grid size-8 place-items-center rounded-full bg-black/60 text-white" :aria-label="t('videos.pip')" :title="t('videos.pip')" @click="pip">
+        <PictureInPicture2 :size="15" />
+      </button>
       <button type="button" class="grid size-8 place-items-center rounded-full bg-black/60 text-white" :aria-label="t('videos.openLarge')" :title="t('videos.openLarge')" @click="emit('expand')">
         <Maximize2 :size="15" />
       </button>

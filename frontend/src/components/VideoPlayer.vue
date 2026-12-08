@@ -1,7 +1,8 @@
 <script setup lang="ts">
 import { computed, nextTick, onMounted, onUnmounted, ref, watch } from 'vue'
 import { useI18n } from 'vue-i18n'
-import { ExternalLink, ListPlus, Repeat, Shuffle } from '@lucide/vue'
+import { ExternalLink, ListPlus, PictureInPicture2, Repeat, Shuffle } from '@lucide/vue'
+import { openPip } from '../pip'
 import { api } from '../api'
 import { usePlayer } from '../stores/player'
 import { useUi } from '../stores/ui'
@@ -142,6 +143,14 @@ onUnmounted(() => yt?.destroy())
 function close() {
   ui.videoQueue = null
 }
+// picture-in-picture: the one playing, from where it is (the large player closes)
+function pip() {
+  const v = current.value
+  if (!v) return
+  const at = fileEl.value?.currentTime ?? yt?.getCurrentTime?.() ?? 0
+  void openPip(v, at)
+  close()
+}
 </script>
 
 <template>
@@ -192,6 +201,9 @@ function close() {
           </button>
           <button type="button" class="grid size-10 place-items-center rounded-full" :class="repeat ? 'bg-ink text-on-ink' : 'hover:bg-surface'" :aria-pressed="repeat" :aria-label="t('videos.repeat')" :title="t('videos.repeat')" @click="repeat = !repeat">
             <Repeat :size="18" :stroke-width="1.6" />
+          </button>
+          <button type="button" class="grid size-10 place-items-center rounded-full hover:bg-surface" :aria-label="t('videos.pip')" :title="t('videos.pip')" @click="pip">
+            <PictureInPicture2 :size="19" :stroke-width="1.6" />
           </button>
           <button type="button" class="grid size-10 place-items-center rounded-full hover:bg-surface" :aria-label="t('videos.addToPlaylist')" :title="t('videos.addToPlaylist')" @click="ui.videoPick = [current]">
             <ListPlus :size="19" :stroke-width="1.6" />

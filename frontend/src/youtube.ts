@@ -1,5 +1,5 @@
 // YouTube's IFrame player API, loaded once (the video sheet and the video player use it).
-export type YTPlayer = { loadVideoById(id: string): void; destroy(): void }
+export type YTPlayer = { loadVideoById(id: string): void; destroy(): void; getCurrentTime?(): number; pauseVideo?(): void }
 export type YTNamespace = {
   Player: new (el: HTMLElement, opts: object) => YTPlayer
   PlayerState: { PLAYING: number; ENDED: number }
