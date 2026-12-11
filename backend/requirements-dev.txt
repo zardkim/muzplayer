@@ -1,0 +1,5 @@
+# The backend's own tests (tests/): no PostgreSQL and no browser needed. The app is imported
+# with the settings' defaults, and the signed-in user is stood in for.
+-r requirements.txt
+pytest==9.2.0
+httpx==0.29.0
