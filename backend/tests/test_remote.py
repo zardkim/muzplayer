@@ -218,6 +218,28 @@ def test_a_command_and_its_arguments_are_checked(client):
     assert client.post("/api/v1/remote/command", json={"command": "volume", "args": {"volume": 0.5}}).status_code == 200
 
 
+def test_play_book_needs_a_book_id(client):
+    socket = FakeSocket()
+    remote.hub.connect(ME, "dev", "Phone", socket, receive=True)
+    for args in ({}, {"book_id": None}):
+        r = client.post("/api/v1/remote/command", json={"command": "play_book", "args": args})
+        assert r.status_code == 400 and r.json()["detail"] == "invalid_args"
+    assert socket.commands() == []  # nothing reached the player
+
+    r = client.post("/api/v1/remote/command", json={"command": "play_book", "args": {"book_id": 128}})
+    assert r.status_code == 200 and r.json()["ok"] is True
+    assert socket.commands()[-1]["command"] == "play_book"
+    assert socket.commands()[-1]["args"] == {"book_id": 128}
+
+
+def test_play_book_passes_a_position_on_when_given(client):
+    socket = FakeSocket()
+    remote.hub.connect(ME, "dev", "Phone", socket, receive=True)
+    r = client.post("/api/v1/remote/command", json={"command": "play_book", "args": {"book_id": 128, "position": 61.5}})
+    assert r.status_code == 200 and r.json()["ok"] is True
+    assert socket.commands()[-1]["args"] == {"book_id": 128, "position": 61.5}
+
+
 def test_the_devices_carry_what_each_last_reported(client):
     remote.hub.connect(ME, "dev", "Phone", FakeSocket(), receive=True)
     remote.hub.touch(remote.hub.pick(ME, "dev"), {"playing": True, "track": {"title": "Song"}})

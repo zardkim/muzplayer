@@ -4,7 +4,7 @@ import { i18n } from './i18n'
 import { loadStations } from './radio'
 import { usePlayer } from './stores/player'
 import { useUi } from './stores/ui'
-import type { Track } from './types'
+import type { BookDetail, Track } from './types'
 
 // Remote control (backend app/remote.py): this tab tells the server what it is playing, and does
 // what it is asked from elsewhere (the same app on another device, an assistant). The connection
@@ -303,6 +303,21 @@ async function runCommand(command: string, args: Record<string, unknown>): Promi
       const station = stations.find((s) => s.id === id)
       if (!station) throw new Error('station_not_found')
       player.playStation(station)
+      return started()
+    }
+    case 'play_book': {
+      const id = number(args, 'book_id')
+      // seconds on the whole-book timeline; left out, the book goes on where this account left it
+      const position = args.position === undefined || args.position === null ? undefined : Math.max(0, number(args, 'position'))
+      if (player.mode === 'book' && player.book?.id === id) {
+        // already open here: move it or go on, rather than loading the same book again
+        if (position !== undefined) player.seekBook(position, true)
+        else if (!wasPlaying()) player.toggle()
+        return started()
+      }
+      const book = await api<BookDetail>(`/books/${id}`)
+      if (!book.files?.length) throw new Error('book_empty')
+      player.playBook(book, position)
       return started()
     }
     default:

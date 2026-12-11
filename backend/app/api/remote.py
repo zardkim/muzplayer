@@ -51,6 +51,7 @@ COMMANDS = {
     "play_station",
     "play_tracks",
     "play_search",  # found here (the library's search, best first) and sent on as play_tracks
+    "play_book",
 }
 # the argument each of those cannot do without (the rest are optional and checked by the app)
 NEEDS: dict[str, tuple[str, ...]] = {
@@ -62,6 +63,7 @@ NEEDS: dict[str, tuple[str, ...]] = {
     "play_station": ("station_id",),
     "play_tracks": ("track_ids",),
     "play_search": ("q",),
+    "play_book": ("book_id",),  # optional position = seconds on the whole-book timeline
 }
 SEARCH_LIMIT = 50  # play_search: at most this many of the best matches
 TRACKS_MAX = 500
