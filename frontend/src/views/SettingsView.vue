@@ -1,7 +1,7 @@
 <script setup lang="ts">
 import { computed, onMounted, ref } from 'vue'
 import { useI18n } from 'vue-i18n'
-import { AudioLines, BookHeadphones, Check, ChevronRight, Download, ExternalLink, HardDrive, House, Info, MonitorSmartphone, Play, Radio, Smartphone, Sparkles, User } from '@lucide/vue'
+import { AudioLines, BookHeadphones, Check, ChevronRight, Download, ExternalLink, HardDrive, House, Info, MonitorSmartphone, Play, Plug, Radio, Smartphone, Sparkles, User } from '@lucide/vue'
 import { api } from '../api'
 import { appConfig } from '../config'
 import { errorMessage } from '../i18n'
@@ -18,6 +18,7 @@ import EqualizerEditor from '../components/EqualizerEditor.vue'
 import HomeSectionsEditor from '../components/HomeSectionsEditor.vue'
 import LanguageSwitch from '../components/LanguageSwitch.vue'
 import TasteCard from '../components/TasteCard.vue'
+import ConnectCard from '../components/ConnectCard.vue'
 import ThemeSwitch from '../components/ThemeSwitch.vue'
 import SelectRow from '../components/SelectRow.vue'
 import ToggleRow from '../components/ToggleRow.vue'
@@ -100,6 +101,7 @@ const sections = computed(() => [
   { key: 'storage', title: 'settings.storage', hint: 'settings.menu_storage', icon: HardDrive },
   ...(appConfig.audiobooks ? [{ key: 'audiobooks', title: 'settings.audiobooks', hint: 'settings.menu_audiobooks', icon: BookHeadphones }] : []),
   { key: 'install', title: 'settings.installTitle', hint: 'settings.menu_install', icon: Smartphone },
+  { key: 'connect', title: 'settings.connect', hint: 'settings.menu_connect', icon: Plug },
   { key: 'account', title: 'settings.account', hint: 'settings.menu_account', icon: User },
   { key: 'about', title: 'settings.about', hint: 'settings.menu_about', icon: Info },
 ])
@@ -347,6 +349,11 @@ const aboutLinks = [
             </div>
             <p class="text-[13px] font-light leading-relaxed text-muted">{{ isIos ? t('settings.appIconIos') : t('settings.appIconAndroid') }}</p>
           </div>
+        </section>
+
+        <section v-if="shown === 'connect'" class="flex flex-col gap-5">
+          <h2 class="hidden text-[22px] font-bold md:block">{{ t('settings.connect') }}</h2>
+          <ConnectCard />
         </section>
 
         <section v-if="shown === 'about'" class="flex flex-col gap-5">

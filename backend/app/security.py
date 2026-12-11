@@ -10,7 +10,7 @@ from sqlalchemy.orm import Session
 
 from .config import settings
 from .db import get_db
-from .models import User, UserSession
+from .models import ApiToken, User, UserSession
 
 COOKIE_NAME = "muz_session"
 MAX_FAILED_LOGINS = 5
@@ -83,8 +83,67 @@ SEEN_EVERY = timedelta(minutes=1)
 BACK_AFTER = timedelta(minutes=30)  # away this long, then a request again: a "visit" in the admin's log
 
 
+# ---- personal API tokens (Settings → connect; api/tokens.py) ----
+TOKEN_PREFIX = "muz_"
+TOKEN_SCOPES = ("read", "control", "write")
+API_PREFIX = "/api/v1"
+
+
+def make_api_token() -> tuple[str, str]:
+    """(the token, given once; its hash, kept)."""
+    token = TOKEN_PREFIX + secrets.token_urlsafe(32)
+    return token, _token_hash(token)
+
+
+def _bearer(request: Request) -> str | None:
+    header = request.headers.get("authorization", "")
+    if header[:7].lower() != "bearer ":
+        return None
+    return header[7:].strip() or None
+
+
+def token_allows(scopes: list[str], method: str, path: str) -> str | None:
+    """None when a token with these scopes may make this request, else the error code. A token never
+    signs in, makes tokens, deletes anything or reaches the admin's pages; GET needs read, the remote
+    commands control, any other change write."""
+    rel = path.removeprefix(API_PREFIX)
+    if method == "DELETE" or rel.startswith(("/admin", "/me/tokens")) or (rel.startswith("/auth") and rel != "/auth/me"):
+        return "token_forbidden"
+    if method in ("GET", "HEAD"):
+        need = "read"
+    elif rel.startswith("/remote/"):
+        need = "control"
+    else:
+        need = "write"
+    return None if need in scopes else "token_scope"
+
+
+def token_user(db: Session, request: Request, token: str) -> User:
+    row = db.execute(
+        select(ApiToken, User).join(User, User.id == ApiToken.user_id).where(ApiToken.token_hash == _token_hash(token), ApiToken.expires_at > now())
+    ).first()
+    if row is None or not row[1].is_active:
+        raise api_error(401, "not_authenticated")
+    api_token, user = row
+    refused = token_allows(list(api_token.scopes or []), request.method, request.url.path)
+    if refused:
+        raise api_error(403, refused)
+    if api_token.last_used_at is None or api_token.last_used_at < now() - SEEN_EVERY:
+        api_token.last_used_at = now()
+    user.via_token = True  # (not a column) never an admin this way: is_admin(user)
+    db.commit()
+    return user
+
+
+def is_admin(user: User) -> bool:
+    """An admin, signed in as one: a request with an API token never acts as an admin."""
+    return user.is_admin and not getattr(user, "via_token", False)
+
+
 def current_user(request: Request, db: Session = Depends(get_db, scope="function")) -> User:
     token = request.cookies.get(COOKIE_NAME)
+    if not token and (bearer := _bearer(request)):
+        return token_user(db, request, bearer)
     row = session_user(db, token) if token else None
     if row is None:
         raise api_error(401, "not_authenticated")
@@ -112,6 +171,6 @@ def current_user(request: Request, db: Session = Depends(get_db, scope="function
 
 
 def admin_user(user: User = Depends(current_user)) -> User:
-    if not user.is_admin:
+    if not is_admin(user):
         raise api_error(403, "forbidden")
     return user

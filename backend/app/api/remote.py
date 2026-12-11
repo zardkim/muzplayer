@@ -14,6 +14,7 @@ import uuid
 from contextlib import suppress
 
 from fastapi import APIRouter, Depends, Query, WebSocket, WebSocketDisconnect
+from fastapi.concurrency import run_in_threadpool
 from pydantic import BaseModel, Field
 from sqlalchemy.orm import Session
 
@@ -48,6 +49,8 @@ COMMANDS = {
     "play_album",
     "play_playlist",
     "play_station",
+    "play_tracks",
+    "play_search",  # found here (the library's search, best first) and sent on as play_tracks
 }
 # the argument each of those cannot do without (the rest are optional and checked by the app)
 NEEDS: dict[str, tuple[str, ...]] = {
@@ -57,7 +60,11 @@ NEEDS: dict[str, tuple[str, ...]] = {
     "play_album": ("album_id",),
     "play_playlist": ("playlist_id",),
     "play_station": ("station_id",),
+    "play_tracks": ("track_ids",),
+    "play_search": ("q",),
 }
+SEARCH_LIMIT = 50  # play_search: at most this many of the best matches
+TRACKS_MAX = 500
 
 
 # ---- REST: what is playing where, and telling one of them what to do ----
@@ -88,7 +95,26 @@ async def send_command(body: CommandIn, user: User = Depends(current_user)):
     if device is None:
         if body.device_id:
             raise api_error(404, "device_not_connected")  # named, but that page is not open now
-        raise api_error(409, "no_device_connected")
+        raise api_error(409, "no_device_connected")  # none open that takes commands (Settings → connect)
+    if not device.receive:
+        raise api_error(409, "device_not_receiving")
+
+    if command == "play_search":
+        # the songs a search finds, best first, played as a list
+        q = str(args.get("q") or "").strip()[:200]
+        try:
+            limit = min(SEARCH_LIMIT, max(1, int(args.get("limit") or SEARCH_LIMIT)))
+        except (TypeError, ValueError):
+            limit = SEARCH_LIMIT
+        ids = await run_in_threadpool(_search_ids, user, q, limit)
+        if not ids:
+            raise api_error(404, "no_match")
+        command, args = "play_tracks", {"track_ids": ids}
+    elif command == "play_tracks":
+        ids = args.get("track_ids")
+        if not isinstance(ids, list) or not ids or not all(isinstance(i, int) for i in ids):
+            raise api_error(400, "invalid_args")
+        args = {**args, "track_ids": ids[:TRACKS_MAX]}
 
     command_id = uuid.uuid4().hex
     message = {"type": "command", "id": command_id, "command": command, "args": args}
@@ -110,6 +136,21 @@ async def send_command(body: CommandIn, user: User = Depends(current_user)):
         "state": device.state,  # what the device was playing when it answered
     }
     return out
+
+
+def _search_ids(user: User, q: str, limit: int) -> list[int]:
+    from .library import list_tracks
+
+    with SessionLocal() as db:
+        return [t["id"] for t in list_tracks(q=q, sort="relevance", limit=limit, offset=0, genre_id=None, album_id=None, artist_id=None, kind=None, user=user, db=db)["items"] if not t.get("missing")]
+
+
+@router.get("/remote/tracks")
+def remote_tracks(ids: str = Query(max_length=5000), user: User = Depends(current_user), db: Session = Depends(get_db, scope="function")):
+    """Songs in the shape the player's queue holds them, in the order asked (play_tracks)."""
+    wanted = [int(x) for x in ids.split(",") if x.strip().isdigit()][:TRACKS_MAX]
+    rows = {r[0].id: track_out(r) for r in db.execute(track_query(user.id).where(Track.id.in_(wanted or [-1])))}
+    return {"items": [rows[i] for i in wanted if i in rows]}
 
 
 @router.get("/remote/tracks/{track_id}")
@@ -161,6 +202,7 @@ async def remote_socket(
     websocket: WebSocket,
     device_id: str = Query(..., pattern=DEVICE_ID_PATTERN),
     device_name: str = Query("", max_length=80),
+    receive: bool = False,  # this device takes commands (Settings → connect on it)
 ):
     """A player session: registers itself, sends its playback state, and runs the commands it is
     sent from elsewhere. Signed in with the app's session cookie."""
@@ -173,7 +215,7 @@ async def remote_socket(
         return
 
     await websocket.accept()
-    device, replaced = remote.hub.connect(user_id, device_id, device_name.strip()[:80], websocket)
+    device, replaced = remote.hub.connect(user_id, device_id, device_name.strip()[:80], websocket, receive)
     if replaced is not None:
         # the same device opened a new socket (a reload, or the account changed): the old one is
         # of no use to anyone, and a client that keeps trying would only close the new one

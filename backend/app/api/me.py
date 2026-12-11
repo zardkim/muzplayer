@@ -17,7 +17,7 @@ from .. import playlist_import
 from ..config import settings
 from ..db import get_db
 from ..models import Album, Favorite, PlayCount, PlayHistory, Playlist, PlaylistMissing, PlaylistTrack, Track, User
-from ..security import api_error, current_user
+from ..security import api_error, current_user, is_admin
 from ..smart import Rules
 from .library import track_out, track_query
 from .taste import forget_snapshots, load_tracks, smart_playlist_ids
@@ -36,7 +36,7 @@ def own_playlist(db: Session, user: User, playlist_id: int) -> Playlist:
 
 
 def can_edit(user: User, playlist: Playlist) -> bool:
-    return playlist.user_id == user.id or (playlist.is_shared and user.is_admin)
+    return playlist.user_id == user.id or (playlist.is_shared and is_admin(user))
 
 
 DEFAULT_NAMES = {"ko": "기본 재생목록", "en": "My playlist"}

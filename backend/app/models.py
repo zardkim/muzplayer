@@ -63,6 +63,24 @@ class UserSession(Base):
     created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), server_default=func.now())
 
 
+class ApiToken(Base):
+    """A personal API token (Settings → connect): an assistant or a script calls the API as this
+    person with it instead of a password. Only its sha256 is kept; what it may do is in scopes
+    (security.token_allows): read, control (remote playback), write. Never admin, never delete."""
+
+    __tablename__ = "api_tokens"
+
+    id: Mapped[int] = mapped_column(primary_key=True)
+    user_id: Mapped[int] = mapped_column(ForeignKey("users.id", ondelete="CASCADE"), index=True)
+    name: Mapped[str] = mapped_column(String(80))
+    token_hash: Mapped[str] = mapped_column(String(64), unique=True)
+    prefix: Mapped[str] = mapped_column(String(16))  # its first letters, to tell tokens apart in the list
+    scopes: Mapped[list] = mapped_column(JSON)
+    expires_at: Mapped[datetime] = mapped_column(DateTime(timezone=True))
+    last_used_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
+    created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), server_default=func.now())
+
+
 class ActivityLog(Base):
     """Sign-ins and admin changes, for the admin's log page (activity.py)."""
 

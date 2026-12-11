@@ -2,6 +2,10 @@
 
 muzplayer의 버전별 변경 사항입니다(개발 계획서 `music_player_plan.md`의 변경 이력에서 만듦).
 
+## 0.83.0 — 2026-12-11
+
+외부 연동 — 원격 재생(PR #1: 열린 플레이어가 WebSocket으로 기기 등록, `POST /remote/command`로 재생·일시정지·곡·앨범·재생목록·라디오, 기기의 응답까지 기다림; 보완: 받기를 켠 기기만 명령을 받음(`receive`), 응답 상태 순서, `play_tracks`·`play_search`). 개인 API 토큰(`api_tokens`, 마이그레이션 0044): read·control·write 범위와 30·90·365일 만료, 삭제·관리자·`/auth`·토큰 만들기 금지, 관리자의 토큰도 관리자 아님(`security.is_admin`). 설정 → 외부 연동, 위키 '외부 연동'(Pickle 같은 AI 비서용 안내). 계획서 `docs/ai_agent_plan.md`
+
 ## 0.82.1 — 2026-12-08
 
 PIP 창의 유튜브 영상이 '오류 153'(플레이어가 Referer를 못 받음)으로 재생되지 않던 것 고침 — 크롬·엣지의 PIP 창은 주소 없는 문서라 그 안의 YouTube iframe이 Referer 없이 요청됨. PIP 창에는 앱의 중계 페이지(`pip-youtube.html`)를 띄우고 그 안에서 YouTube 플레이어를 엶(Referer와 `origin`). 떠 있는 플레이어에도 `origin`·referrerpolicy 명시

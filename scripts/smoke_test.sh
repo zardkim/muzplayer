@@ -238,6 +238,19 @@ check "no linking a video that isn't there" "$(curl -s -b "$A" -o /dev/null -w '
 check "liking a video that isn't there" "$(curl -s -b "$A" -o /dev/null -w '%{http_code}' -X PUT "$BASE/videos/999999/favorite")" 404
 vfile=$(curl -s -b "$A" "$BASE/videos?limit=200" | j 'next((v["id"] for v in d["items"] if v["file_path"]), "")')
 [ -n "$vfile" ] && check "video info: path and codec" "$(curl -s -b "$U" "$BASE/videos/$vfile/info" | j '(d["file"] != "", d["exists"], len(d.get("probe", {}).get("streams", [])) > 0)')" "(True, True, True)"
+# personal API tokens: what one may do, and remote playback through one
+tok=$(curl -s -b "$A" -X POST "$BASE/me/tokens" -H 'content-type: application/json' -d '{"name":"smoke","scopes":["control"],"days":30}')
+TK=$(echo "$tok" | j 'd["token"]'); TKID=$(echo "$tok" | j 'd["id"]')
+check "API token made, read always in it" "$(echo "$tok" | j '(d["token"][:4], d["scopes"])')" "('muz_', ['control', 'read'])"
+bt() { curl -s -H "Authorization: Bearer $TK" "$@"; }
+check "API token reads" "$(bt -o /dev/null -w '%{http_code}' "$BASE/tracks?q=a&limit=1")" 200
+check "API token is no admin" "$(bt "$BASE/admin/users" | j 'd["detail"]')" token_forbidden
+check "API token deletes nothing" "$(bt -X DELETE "$BASE/playlists/1" | j 'd["detail"]')" token_forbidden
+check "API token without write changes nothing" "$(bt -X POST "$BASE/playlists" -H 'content-type: application/json' -d '{"name":"x"}' | j 'd["detail"]')" token_scope
+check "API token makes no tokens" "$(bt -X POST "$BASE/me/tokens" -H 'content-type: application/json' -d '{"name":"x","scopes":["read"]}' | j 'd["detail"]')" token_forbidden
+check "remote devices through a token" "$(bt "$BASE/remote/devices" | j 'sorted(d)')" "['devices']"
+check "remote command with no receiving device" "$(bt -X POST "$BASE/remote/command" -H 'content-type: application/json' -d '{"command":"play_search","args":{"q":"a"}}' | j 'd["detail"]')" no_device_connected
+check "API token revoked" "$(curl -s -b "$A" -o /dev/null -w '%{http_code}' -X DELETE "$BASE/me/tokens/$TKID"),$(bt -o /dev/null -w '%{http_code}' "$BASE/tracks?limit=1")" "204,401"
 check "music videos overview: recent and each kind's first ones" "$(curl -s -b "$U" "$BASE/videos/overview?per=2" | j '(sorted(d), all(len(x["items"]) <= 2 and x["total"] >= len(x["items"]) for x in d["sections"]), len(d["recent"]) <= 2)')" "(['recent', 'sections', 'total'], True, True)"
 [ -n "$vfile" ] && check "video title read as singer and song" "$(curl -s -b "$U" "$BASE/videos/$vfile/terms" | j 'sorted(d)')" "['artist', 'queries', 'title']"
 check "YouTube link checked before adding" "$(curl -s -b "$A" -G "$BASE/videos/youtube-check" --data-urlencode 'video=https://youtu.be/aaaaaaaaaaa' | j '(d["youtube_id"], d["video"])')" "('aaaaaaaaaaa', None)"

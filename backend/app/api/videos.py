@@ -22,7 +22,7 @@ from ..cache import YEAR
 from ..config import settings
 from ..db import get_db
 from ..models import Album, Artist, LibraryFolder, Track, TrackGenre, User, Video, VideoFavorite, VideoKind, VideoPlaylist, VideoPlaylistItem
-from ..security import admin_user, api_error, current_user
+from ..security import admin_user, api_error, current_user, is_admin
 
 router = APIRouter()
 
@@ -51,7 +51,7 @@ def video_out(v: Video, user: User) -> dict:
         "channel": v.channel,
         "album_id": v.album_id,
         "track_id": v.track_id,
-        "can_edit": user.is_admin,
+        "can_edit": is_admin(user),
         "created_at": v.created_at,
     }
 
@@ -375,7 +375,7 @@ def _editable(db: Session, user: User, video_id: int) -> Video:
     video = db.get(Video, video_id)
     if video is None:
         raise api_error(404, "not_found")
-    if not user.is_admin:
+    if not is_admin(user):
         raise api_error(403, "forbidden")
     return video
 

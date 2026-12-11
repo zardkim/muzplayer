@@ -40,6 +40,7 @@ class Device:
     device_id: str
     device_name: str
     websocket: object  # fastapi.WebSocket, used only from the event loop that accepted it
+    receive: bool = False  # takes commands: turned on in Settings on that device (an assistant's own browser never is)
     connected_at: datetime = field(default_factory=now)
     last_seen: datetime = field(default_factory=now)
     state: dict | None = None
@@ -48,6 +49,7 @@ class Device:
         return {
             "device_id": self.device_id,
             "device_name": self.device_name,
+            "receive": self.receive,
             "connected_at": self.connected_at.isoformat(),
             "last_seen": self.last_seen.isoformat(),
             "state": self.state,
@@ -64,10 +66,10 @@ class Hub:
         self._acks: dict[str, tuple[float, dict]] = {}
 
     # ---- connecting ----
-    def connect(self, user_id: int, device_id: str, device_name: str, websocket: object) -> tuple[Device, Device | None]:
+    def connect(self, user_id: int, device_id: str, device_name: str, websocket: object, receive: bool = False) -> tuple[Device, Device | None]:
         """Registers a device. Returns it and the connection it replaces (the same device id from
         the same account: a reloaded page), which the caller closes."""
-        device = Device(user_id=user_id, device_id=device_id, device_name=device_name, websocket=websocket)
+        device = Device(user_id=user_id, device_id=device_id, device_name=device_name, websocket=websocket, receive=receive)
         with self._lock:
             devices = self._devices.setdefault(user_id, {})
             replaced = devices.get(device_id)
@@ -99,12 +101,14 @@ class Hub:
             return sorted(self._devices.get(user_id, {}).values(), key=lambda d: d.last_seen, reverse=True)
 
     def pick(self, user_id: int, device_id: str | None) -> Device | None:
-        """The device a command is for: the one named, else the one active most recently."""
+        """The device a command is for: the one named, else of those that take commands the one
+        active most recently (not just any page signed in: an assistant opening the site in its own
+        browser must not become the player)."""
         with self._lock:
             devices = self._devices.get(user_id, {})
             if device_id:
                 return devices.get(device_id)
-            return max(devices.values(), key=lambda d: d.last_seen, default=None)
+            return max((d for d in devices.values() if d.receive), key=lambda d: d.last_seen, default=None)
 
     def touch(self, device: Device, state: dict | None = None) -> None:
         device.last_seen = now()

@@ -61,11 +61,11 @@ def client(monkeypatch):
 # ---- the hub ----
 def test_a_new_connection_replaces_the_same_device_and_keeps_its_state():
     old = FakeSocket()
-    first, replaced = remote.hub.connect(ME, "dev", "Old", old)
+    first, replaced = remote.hub.connect(ME, "dev", "Old", old, receive=True)
     assert replaced is None
     remote.hub.touch(first, {"playing": True})
 
-    second, replaced = remote.hub.connect(ME, "dev", "New", FakeSocket())
+    second, replaced = remote.hub.connect(ME, "dev", "New", FakeSocket(), receive=True)
     assert replaced is first and replaced.websocket is old and second.state == {"playing": True}
     # the old socket closing must not take the new device away
     assert remote.hub.disconnect(first) is False
@@ -75,8 +75,8 @@ def test_a_new_connection_replaces_the_same_device_and_keeps_its_state():
 
 
 def test_pick_takes_the_named_device_else_the_one_seen_last():
-    a, _ = remote.hub.connect(ME, "a", "A", FakeSocket())
-    b, _ = remote.hub.connect(ME, "b", "B", FakeSocket())
+    a, _ = remote.hub.connect(ME, "a", "A", FakeSocket(), receive=True)
+    b, _ = remote.hub.connect(ME, "b", "B", FakeSocket(), receive=True)
     remote.hub.touch(a)
     assert remote.hub.pick(ME, None) is a
     remote.hub.touch(b)
@@ -86,9 +86,45 @@ def test_pick_takes_the_named_device_else_the_one_seen_last():
     assert remote.hub.pick(OTHER, None) is None  # another account sees none of them
 
 
+def test_a_device_that_does_not_receive_is_never_picked_by_itself():
+    # the phone takes commands; a browser that only signed in (an assistant's own) does not
+    phone, _ = remote.hub.connect(ME, "phone", "Phone", FakeSocket(), receive=True)
+    remote.hub.connect(ME, "assistant", "Linux Chrome", FakeSocket())
+    remote.hub.touch(remote.hub.pick(ME, "assistant"))
+    assert remote.hub.pick(ME, None) is phone
+    remote.hub.disconnect(phone)
+    assert remote.hub.pick(ME, None) is None
+
+
+def test_a_named_device_that_does_not_receive_refuses_commands(client):
+    socket = FakeSocket()
+    remote.hub.connect(ME, "tab", "Linux Chrome", socket)
+    r = client.post("/api/v1/remote/command", json={"device_id": "tab", "command": "pause"})
+    assert r.status_code == 409 and r.json()["detail"] == "device_not_receiving"
+    assert socket.commands() == []
+    assert client.post("/api/v1/remote/command", json={"command": "pause"}).json()["detail"] == "no_device_connected"
+
+
+def test_play_tracks_needs_a_list_of_ids(client):
+    socket = FakeSocket()
+    remote.hub.connect(ME, "dev", "Phone", socket, receive=True)
+    assert client.post("/api/v1/remote/command", json={"command": "play_tracks", "args": {"track_ids": "1,2"}}).status_code == 400
+    r = client.post("/api/v1/remote/command", json={"command": "play_tracks", "args": {"track_ids": [3, 1, 2]}})
+    assert r.json()["ok"] is True and socket.commands()[-1]["args"]["track_ids"] == [3, 1, 2]
+
+
+def test_the_websocket_says_whether_the_device_receives(client):
+    with client.websocket_connect("/api/v1/remote/ws?device_id=dev-1&receive=true") as ws:
+        ws.receive_json()
+        assert client.get("/api/v1/remote/devices").json()["devices"][0]["receive"] is True
+    with client.websocket_connect("/api/v1/remote/ws?device_id=dev-2") as ws:
+        ws.receive_json()
+        assert client.get("/api/v1/remote/devices").json()["devices"][0]["receive"] is False
+
+
 def test_a_command_is_sent_and_its_answer_waited_for():
     socket = FakeSocket()
-    remote.hub.connect(ME, "dev", "Phone", socket)
+    remote.hub.connect(ME, "dev", "Phone", socket, receive=True)
     command_id = "abc123"
     assert asyncio.run(remote.hub.send(remote.hub.pick(ME, None), {"type": "command", "id": command_id, "command": "pause"}))
     assert socket.commands() == [{"type": "command", "id": command_id, "command": "pause"}]
@@ -101,7 +137,7 @@ def test_a_device_answer_is_kept_only_for_a_command_that_was_sent():
     assert remote.hub.take_ack("never-sent") is None
 
     socket = FakeSocket()  # answers as it is sent
-    remote.hub.connect(ME, "dev", "Phone", socket)
+    remote.hub.connect(ME, "dev", "Phone", socket, receive=True)
     asyncio.run(remote.hub.send(remote.hub.pick(ME, None), {"type": "command", "id": "sent", "command": "pause"}))
     assert remote.hub.take_ack("sent") == {"ok": True, "error": None}
 
@@ -114,7 +150,7 @@ def test_a_device_answer_is_kept_only_for_a_command_that_was_sent():
 
 def test_a_frozen_or_old_device_leaves_the_command_delivered_but_unanswered(monkeypatch):
     socket = FakeSocket(answer=None)  # receives it, never says anything
-    remote.hub.connect(ME, "dev", "Frozen tab", socket)
+    remote.hub.connect(ME, "dev", "Frozen tab", socket, receive=True)
     monkeypatch.setattr(remote, "ACK_WAIT_SECONDS", 0.05)
     assert asyncio.run(remote.hub.wait_ack("nothing")) is None
 
@@ -134,7 +170,7 @@ def test_the_endpoints_need_a_session(client):
 
 def test_a_command_reaches_the_device_and_reports_what_it_answered(client):
     socket = FakeSocket()
-    remote.hub.connect(ME, "dev", "Living room", socket)
+    remote.hub.connect(ME, "dev", "Living room", socket, receive=True)
     r = client.post("/api/v1/remote/command", json={"command": "next"})
     assert r.status_code == 200
     body = r.json()
@@ -151,14 +187,14 @@ def test_a_command_reaches_the_device_and_reports_what_it_answered(client):
 
 
 def test_a_command_says_why_the_device_did_not_do_it(client):
-    remote.hub.connect(ME, "dev", "Phone", FakeSocket(answer={"ok": False, "error": "autoplay_blocked"}))
+    remote.hub.connect(ME, "dev", "Phone", FakeSocket(answer={"ok": False, "error": "autoplay_blocked"}), receive=True)
     body = client.post("/api/v1/remote/command", json={"command": "play"}).json()
     assert body["acked"] is True and body["ok"] is False and body["error"] == "autoplay_blocked"
 
 
 def test_a_named_device_is_the_only_one_asked(client):
-    older, _ = remote.hub.connect(ME, "older", "Old", FakeSocket())
-    newer, _ = remote.hub.connect(ME, "newer", "New", FakeSocket())
+    older, _ = remote.hub.connect(ME, "older", "Old", FakeSocket(), receive=True)
+    newer, _ = remote.hub.connect(ME, "newer", "New", FakeSocket(), receive=True)
     remote.hub.touch(older)  # "older" was seen last
     assert client.post("/api/v1/remote/command", json={"command": "pause"}).json()["device_id"] == "older"
     assert client.post("/api/v1/remote/command", json={"command": "pause", "device_id": "newer"}).json()["device_id"] == "newer"
@@ -169,21 +205,21 @@ def test_a_named_device_is_the_only_one_asked(client):
 
 
 def test_another_account_cannot_reach_these_devices(client, monkeypatch):
-    remote.hub.connect(OTHER, "dev", "Someone else", FakeSocket())
+    remote.hub.connect(OTHER, "dev", "Someone else", FakeSocket(), receive=True)
     app.dependency_overrides[current_user] = lambda: SimpleNamespace(id=ME)
     assert client.get("/api/v1/remote/devices").json() == {"devices": []}
     assert client.post("/api/v1/remote/command", json={"command": "pause"}).status_code == 409
 
 
 def test_a_command_and_its_arguments_are_checked(client):
-    remote.hub.connect(ME, "dev", "Phone", FakeSocket())
+    remote.hub.connect(ME, "dev", "Phone", FakeSocket(), receive=True)
     assert client.post("/api/v1/remote/command", json={"command": "explode"}).json()["detail"] == "unknown_command"
     assert client.post("/api/v1/remote/command", json={"command": "seek"}).json()["detail"] == "invalid_args"
     assert client.post("/api/v1/remote/command", json={"command": "volume", "args": {"volume": 0.5}}).status_code == 200
 
 
 def test_the_devices_carry_what_each_last_reported(client):
-    remote.hub.connect(ME, "dev", "Phone", FakeSocket())
+    remote.hub.connect(ME, "dev", "Phone", FakeSocket(), receive=True)
     remote.hub.touch(remote.hub.pick(ME, "dev"), {"playing": True, "track": {"title": "Song"}})
     devices = client.get("/api/v1/remote/devices").json()["devices"]
     assert [(d["device_id"], d["device_name"], d["state"]["playing"]) for d in devices] == [("dev", "Phone", True)]

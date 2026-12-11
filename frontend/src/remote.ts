@@ -17,11 +17,13 @@ import type { Track } from './types'
 const ID_KEY = 'muz.device.id' // made once per browser (kept across reloads: the same device)
 const TAB_KEY = 'muz.device.tab' // per tab (sessionStorage): two tabs are two players, not one
 const NAME_KEY = 'muz.device.name'
+const RECEIVE_KEY = 'muz.device.receive' // '1': this device takes commands (Settings → connect); off until turned on
 const RETRY_MAX_MS = 30_000
 const PING_MS = 25_000 // some proxies drop a socket nothing has used
 const POSITION_MS = 5_000 // while playing: where the song is now, for whoever is watching
 const DEBOUNCE_MS = 250
 const START_GRACE_MS = 700 // after play: a moment for it to begin before saying it did not
+const STATE_SETTLE_MS = 200 // after any command: its effect, before the state goes back with the answer
 
 function storage(key: string, value: string): string {
   try {
@@ -64,10 +66,27 @@ function deviceId(): string {
   return `${base.slice(0, 40)}-${tabMark()}`
 }
 
+/** This device takes commands from elsewhere (turned on here, in Settings: not any page signed in,
+ *  so an assistant opening the site in its own browser never becomes the player). */
+export function receiving(): boolean {
+  return kept(RECEIVE_KEY) === '1'
+}
+export function setReceiving(on: boolean): void {
+  storage(RECEIVE_KEY, on ? '1' : '0')
+  if (wanted) startRemote() // connect again, saying so
+}
+export function setDeviceName(name: string): void {
+  storage(NAME_KEY, name.trim().slice(0, 80) || defaultName())
+  if (wanted) startRemote()
+}
+export const thisDevice = () => deviceId()
+
 /** A name for the device list: what the browser says it is on ("iPhone Safari", "Windows Chrome"). */
-function deviceName(): string {
+export function deviceName(): string {
   const saved = kept(NAME_KEY)
-  if (saved) return saved
+  return saved || storage(NAME_KEY, defaultName())
+}
+function defaultName(): string {
   const ua = navigator.userAgent
   const browser = /Edg\//.test(ua)
     ? 'Edge'
@@ -93,7 +112,7 @@ function deviceName(): string {
             : /Linux/.test(ua)
               ? 'Linux'
               : ''
-  return storage(NAME_KEY, os ? `${os} ${browser}` : browser)
+  return os ? `${os} ${browser}` : browser
 }
 
 type Incoming =
@@ -112,7 +131,7 @@ let watching: (() => void) | null = null
 
 function socketUrl(): string {
   const scheme = location.protocol === 'https:' ? 'wss' : 'ws'
-  return `${scheme}://${location.host}/api/v1/remote/ws?device_id=${encodeURIComponent(deviceId())}&device_name=${encodeURIComponent(deviceName())}`
+  return `${scheme}://${location.host}/api/v1/remote/ws?device_id=${encodeURIComponent(deviceId())}&device_name=${encodeURIComponent(deviceName())}&receive=${receiving()}`
 }
 
 function send(message: unknown): void {
@@ -244,6 +263,14 @@ async function runCommand(command: string, args: Record<string, unknown>): Promi
       player.repeat = value as 'off' | 'all' | 'one'
       return
     }
+    case 'play_tracks': {
+      const ids = Array.isArray(args.track_ids) ? args.track_ids.map(Number).filter(Number.isFinite) : []
+      if (!ids.length) throw new Error('invalid_args')
+      const found = (await api<{ items: Track[] }>(`/remote/tracks?ids=${ids.join(',')}`)).items.filter((t) => !t.missing)
+      if (!found.length) throw new Error('track_missing')
+      player.playTracks(found, args.index === undefined ? 0 : Math.min(found.length - 1, Math.max(0, number(args, 'index'))))
+      return started()
+    }
     case 'play_track': {
       const track = await api<Track>(`/remote/tracks/${number(args, 'track_id')}`)
       if (track.missing) throw new Error('track_missing')
@@ -288,8 +315,9 @@ async function onCommand(message: { id: string; command: string; args?: Record<s
     ok = false
     error = e instanceof Error ? e.message : 'failed'
   }
+  await sleep(STATE_SETTLE_MS) // the player's own events (paused, the next song) land first
+  sendState() // then where it got to, so the sender's answer carries it
   send({ type: 'ack', id: message.id, ok, error })
-  sendState() // the same answer carries where it got to
 }
 
 function onMessage(event: MessageEvent): void {
