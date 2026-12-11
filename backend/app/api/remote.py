@@ -48,6 +48,7 @@ COMMANDS = {
     "play_album",
     "play_playlist",
     "play_station",
+    "play_book",
 }
 # the argument each of those cannot do without (the rest are optional and checked by the app)
 NEEDS: dict[str, tuple[str, ...]] = {
@@ -57,6 +58,7 @@ NEEDS: dict[str, tuple[str, ...]] = {
     "play_album": ("album_id",),
     "play_playlist": ("playlist_id",),
     "play_station": ("station_id",),
+    "play_book": ("book_id",),  # optional position = seconds on the whole-book timeline
 }
 
 
