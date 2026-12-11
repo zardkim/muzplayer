@@ -2,6 +2,10 @@
 
 muzplayer의 버전별 변경 사항입니다(개발 계획서 `music_player_plan.md`의 변경 이력에서 만듦).
 
+## 0.83.1 — 2026-12-11
+
+설정 → 외부 연동에 이 기기의 연결 상태 표시(`remote.remoteStatus`: 연결됨·연결 중·연결 안 됨 — 세 번 연속 실패하면 '역방향 프록시에서 WebSocket을 켜 주세요'). 원인: 역방향 프록시가 WebSocket 업그레이드를 넘기지 않으면 기기가 서버에 붙지 못해 기기 목록이 비고 명령이 `no_device_connected`. 위키 '외부 연동'에 프록시별 설정과 확인 방법, '설치'에 안내
+
 ## 0.83.0 — 2026-12-11
 
 외부 연동 — 원격 재생(PR #1: 열린 플레이어가 WebSocket으로 기기 등록, `POST /remote/command`로 재생·일시정지·곡·앨범·재생목록·라디오, 기기의 응답까지 기다림; 보완: 받기를 켠 기기만 명령을 받음(`receive`), 응답 상태 순서, `play_tracks`·`play_search`). 개인 API 토큰(`api_tokens`, 마이그레이션 0044): read·control·write 범위와 30·90·365일 만료, 삭제·관리자·`/auth`·토큰 만들기 금지, 관리자의 토큰도 관리자 아님(`security.is_admin`). 설정 → 외부 연동, 위키 '외부 연동'(Pickle 같은 AI 비서용 안내). 계획서 `docs/ai_agent_plan.md`

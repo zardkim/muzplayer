@@ -1528,6 +1528,10 @@
   },
   "connect": {
     "remoteTitle": "Remote playback",
+    "status_off": "This device: not connected",
+    "status_connecting": "This device: connecting to the server…",
+    "status_connected": "This device: connected to the server",
+    "status_failing": "This device can't connect to the server. Turn on WebSocket in your reverse proxy (nginx, Synology…).",
     "remoteHint": "When another device or an AI assistant (e.g. Pickle) plays something on this account, it plays on a device that receives below. That device needs muzplayer open (on a phone, on screen).",
     "receive": "Receive remote playback on this device",
     "receiveHint": "This device then plays, pauses and picks songs when asked from elsewhere.",

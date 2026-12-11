@@ -1,4 +1,4 @@
-import { watch } from 'vue'
+import { ref, watch } from 'vue'
 import { api } from './api'
 import { i18n } from './i18n'
 import { loadStations } from './radio'
@@ -119,6 +119,10 @@ type Incoming =
   | { type: 'hello'; device_id: string; device_name: string }
   | { type: 'pong' }
   | { type: 'command'; id: string; command: string; args?: Record<string, unknown> }
+
+// this tab's connection, for Settings → connect: 'failing' after a few tries in a row (a reverse
+// proxy that doesn't pass WebSockets on is the usual reason)
+export const remoteStatus = ref<'off' | 'connecting' | 'connected' | 'failing'>('off')
 
 let socket: WebSocket | null = null
 let wanted = false // the user is signed in: keep a connection
@@ -355,8 +359,10 @@ function open(): void {
     return
   }
   socket = ws
+  if (remoteStatus.value !== 'failing') remoteStatus.value = 'connecting'
   ws.onopen = () => {
     retries = 0
+    remoteStatus.value = 'connected'
     sendState()
     pingTimer = window.setInterval(() => send({ type: 'ping' }), PING_MS)
     positionTimer = window.setInterval(() => {
@@ -374,8 +380,10 @@ function open(): void {
     // connection took this device id over. Either way, trying again would only repeat it.
     if ([4000, 4400, 4401, 4409].includes(event.code)) {
       wanted = false
+      remoteStatus.value = 'off'
       return
     }
+    remoteStatus.value = retries >= 2 ? 'failing' : 'connecting'
     scheduleRetry()
   }
 }
@@ -403,6 +411,7 @@ export function startRemote(): void {
 
 export function stopRemote(): void {
   wanted = false
+  remoteStatus.value = 'off'
   watching?.()
   watching = null
   window.removeEventListener('online', retryNow)

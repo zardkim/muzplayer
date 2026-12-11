@@ -5,7 +5,7 @@ import { Copy, KeyRound, RefreshCw, Trash2 } from '@lucide/vue'
 import { api } from '../api'
 import { errorMessage } from '../i18n'
 import { dateTime } from '../format'
-import { deviceName, receiving, setDeviceName, setReceiving, thisDevice } from '../remote'
+import { deviceName, receiving, remoteStatus, setDeviceName, setReceiving, thisDevice } from '../remote'
 import { useUi } from '../stores/ui'
 import ToggleRow from './ToggleRow.vue'
 
@@ -89,6 +89,10 @@ onMounted(() => {
     <div class="flex flex-col gap-2">
       <h3 class="font-medium">{{ t('connect.remoteTitle') }}</h3>
       <p class="text-[13px] font-light leading-relaxed text-muted">{{ t('connect.remoteHint') }}</p>
+      <p class="flex items-center gap-2 text-[13px]" role="status">
+        <span class="size-2 flex-none rounded-full" :class="remoteStatus === 'connected' ? 'bg-[#30a46c]' : remoteStatus === 'failing' ? 'bg-danger' : 'bg-subtle'" />
+        <span :class="remoteStatus === 'failing' ? 'text-danger' : 'text-muted'">{{ t(`connect.status_${remoteStatus}`) }}</span>
+      </p>
       <ToggleRow :model-value="receive" :title="t('connect.receive')" :hint="t('connect.receiveHint')" @update:model-value="toggleReceive" />
       <form class="flex items-center gap-2" @submit.prevent="saveName">
         <label class="flex min-w-0 flex-1 flex-col gap-1.5 text-[13px] text-muted">
