@@ -149,8 +149,9 @@ function snapshot() {
   return {
     mode: player.mode,
     playing: player.playing,
-    position: Math.round(player.currentTime * 10) / 10,
-    duration: Math.round((player.duration || 0) * 10) / 10,
+    // a book: on the whole-book timeline (what play_book's position means), not within its file
+    position: Math.round((player.mode === 'book' ? player.bookPos : player.currentTime) * 10) / 10,
+    duration: Math.round(((player.mode === 'book' ? player.book?.duration : player.duration) || 0) * 10) / 10,
     volume: Math.round(player.volume * 100) / 100,
     shuffle: player.shuffle,
     repeat: player.repeat,
