@@ -20,6 +20,7 @@ import { useLibrary } from './stores/library'
 import { usePlayer } from './stores/player'
 import { connectNative } from './native'
 import { startPrefsSync } from './prefsSync'
+import { startRemote, stopRemote } from './remote'
 import { startNews } from './news'
 import NewsBell from './components/NewsBell.vue'
 import { SIDEBAR_MAX, SIDEBAR_MIN, useUi } from './stores/ui'
@@ -94,7 +95,8 @@ watch(
       player.restore(id)
       library.loadPlaylists().catch(() => {})
       library.loadVideoPlaylists().catch(() => {})
-    }
+      startRemote() // this tab can be told to play by another device or an assistant
+    } else stopRemote()
   },
   { immediate: true },
 )

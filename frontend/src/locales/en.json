@@ -1517,6 +1517,9 @@
     "count": "{n} folder | {n} folders",
     "empty": "No songs in this folder."
   },
+  "remote": {
+    "needsTap": "Another device asked this browser to play. Tap this screen once so the sound can start."
+  },
   "offline": {
     "title": "Downloads",
     "save": "Save on this device",
