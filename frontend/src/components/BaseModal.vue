@@ -5,7 +5,8 @@ import { X } from '@lucide/vue'
 import { useSwipe } from '../swipe'
 
 // wide: a bigger dialog on a PC (video search and lists); video: bigger still (watching videos)
-defineProps<{ title: string; wide?: boolean; video?: boolean }>()
+// side: a video with a list beside it (wider still on a large screen)
+defineProps<{ title: string; wide?: boolean; video?: boolean; side?: boolean }>()
 const emit = defineEmits<{ close: [] }>()
 const { t } = useI18n()
 
@@ -55,7 +56,7 @@ onUnmounted(() => window.removeEventListener('keydown', onKey))
       aria-modal="true"
       :aria-label="title"
       class="modal-sheet w-full overflow-y-auto rounded-t-3xl bg-bg p-5 pb-[calc(1.5rem+env(safe-area-inset-bottom))] shadow-2xl sm:rounded-3xl sm:pb-6"
-      :class="[video ? 'max-h-[92vh] sm:max-h-[94vh] sm:max-w-6xl sm:p-7 sm:pb-8' : wide ? 'max-h-[85vh] sm:max-h-[90vh] sm:max-w-3xl sm:p-7 sm:pb-8' : 'max-h-[85vh] sm:max-w-md', settling ? 'transition-transform duration-300 ease-[cubic-bezier(0.2,0.9,0.3,1)]' : '']"
+      :class="[video ? `max-h-[92vh] sm:max-h-[94vh] sm:p-7 sm:pb-8 ${side ? 'sm:max-w-6xl lg:max-w-[min(96vw,96rem)]' : 'sm:max-w-6xl'}` : wide ? 'max-h-[85vh] sm:max-h-[90vh] sm:max-w-3xl sm:p-7 sm:pb-8' : 'max-h-[85vh] sm:max-w-md', settling ? 'transition-transform duration-300 ease-[cubic-bezier(0.2,0.9,0.3,1)]' : '']"
       :style="pulled ? { transform: `translate3d(0,${pulled}px,0)` } : undefined"
       @touchstart="pull.onTouchstart"
       @touchmove="pull.onTouchmove"

@@ -1,7 +1,7 @@
 <script setup lang="ts">
 import { computed, nextTick, onMounted, onUnmounted, ref, watch } from 'vue'
 import { useI18n } from 'vue-i18n'
-import { ExternalLink, ListPlus, PictureInPicture2, Repeat, Shuffle } from '@lucide/vue'
+import { ExternalLink, ListPlus, PictureInPicture2, Play, Repeat, Shuffle } from '@lucide/vue'
 import { openPip } from '../pip'
 import { api } from '../api'
 import { usePlayer } from '../stores/player'
@@ -12,11 +12,13 @@ import { youtubeApi, type YTPlayer } from '../youtube'
 import BaseModal from './BaseModal.vue'
 import PlayerIcons from './PlayerIcons.vue'
 import ArtistPhoto from './ArtistPhoto.vue'
+import VideoThumb from './VideoThumb.vue'
 
 // The video player (ui.videoQueue): videos played large, one after another or shuffled, YouTube
 // ones with YouTube's player, NAS files with the browser's. From the Music videos page, a search,
 // or a video playlist. The music pauses while a video plays. Under it: what plays next and similar
-// artists (their pages).
+// artists (their pages). From the Music videos page's shuffle (queue.list): the whole play order
+// beside the video instead (a click plays one), and no similar artists.
 const { t } = useI18n()
 loadVideoKinds()
 const ui = useUi()
@@ -31,6 +33,7 @@ const pos = ref(0)
 const current = computed<VideoListItem | undefined>(() => items[order.value[pos.value]])
 const playError = ref<'embed' | 'gone' | null>(null)
 const pausedMusic = ref(false)
+const withList = !!queue.list
 
 /** The play order: in list order, or shuffled; `first` (an index into items) plays first. */
 function arrange(first: number) {
@@ -123,7 +126,7 @@ const related = ref<Related | null>(null)
 watch(
   () => current.value?.id,
   async (id) => {
-    if (!id) return
+    if (!id || withList) return
     try {
       const r = await api<Related>(`/videos/${id}/related`)
       if (current.value?.id === id) related.value = r
@@ -133,6 +136,13 @@ watch(
   },
   { immediate: true },
 )
+// the play order beside the video: the one playing kept in view
+const listEl = ref<HTMLElement | null>(null)
+watch(pos, async () => {
+  if (!withList) return
+  await nextTick()
+  listEl.value?.querySelector<HTMLElement>('[aria-current="true"]')?.scrollIntoView({ block: 'nearest' })
+})
 const upNext = computed(() => (pos.value + 1 < order.value.length ? items[order.value[pos.value + 1]] : null))
 onMounted(() => {
   arrange(Math.min(Math.max(queue.start, 0), items.length - 1))
@@ -154,8 +164,9 @@ function pip() {
 </script>
 
 <template>
-  <BaseModal video :title="queue.title || current?.title || t('videos.pageTitle')" @close="close">
-    <div v-if="current" class="flex flex-col gap-4">
+  <BaseModal video :side="withList" :title="queue.title || (withList ? t('videos.shufflePlay') : current?.title) || t('videos.pageTitle')" @close="close">
+    <div v-if="current" :class="withList ? 'flex flex-col gap-5 lg:grid lg:grid-cols-[minmax(0,1fr)_320px] lg:items-start lg:gap-6 xl:grid-cols-[minmax(0,1fr)_360px] xl:gap-7' : ''">
+    <div class="flex min-w-0 flex-col gap-4">
       <div class="relative mx-auto aspect-video w-full overflow-hidden rounded-xl bg-black" style="max-width: calc((94vh - 250px) * 16 / 9)">
         <video
           v-if="!current.youtube_id"
@@ -213,7 +224,7 @@ function pip() {
       <button v-if="pausedMusic" type="button" class="-mt-2 self-start text-[14px] text-accent underline" @click="player.toggle(), (pausedMusic = false)">{{ t('videos.resumeMusic') }}</button>
 
       <!-- what plays next (the whole order stays behind the arrows and shuffle) -->
-      <button v-if="upNext" type="button" class="-mt-1 flex min-w-0 items-center gap-2 self-start text-[13px] text-muted hover:text-ink" @click="next">
+      <button v-if="upNext && !withList" type="button" class="-mt-1 flex min-w-0 items-center gap-2 self-start text-[13px] text-muted hover:text-ink" @click="next">
         <span class="flex-none">{{ t('videos.nextUp') }}</span><span class="truncate text-ink">{{ upNext.title }}</span>
       </button>
 
@@ -227,6 +238,34 @@ function pip() {
           </RouterLink>
         </div>
       </section>
+    </div>
+
+    <!-- the play order (shuffled, or in the list's order with shuffle off): a click plays that one -->
+    <aside v-if="withList" class="flex min-w-0 flex-col gap-2 lg:sticky lg:top-0">
+      <h3 class="flex items-baseline gap-2 text-[15px] font-bold">
+        {{ shuffle ? t('videos.shuffleList') : t('videos.playList') }}<span class="text-[13px] font-normal text-muted">{{ pos + 1 }} / {{ order.length }}</span>
+      </h3>
+      <ol ref="listEl" class="-mx-2 flex flex-col overflow-y-auto lg:max-h-[calc(94vh-150px)]">
+        <li v-for="(n, i) in order" :key="items[n].id">
+          <button
+            type="button"
+            class="group flex w-full items-center gap-3 rounded-xl px-2 py-1.5 text-left"
+            :class="i === pos ? 'bg-surface' : 'hover:bg-surface'"
+            :aria-current="i === pos ? 'true' : undefined"
+            @click="pos = i"
+          >
+            <span class="relative aspect-video w-28 flex-none overflow-hidden rounded-lg bg-surface-2">
+              <VideoThumb :video="items[n]" :icon="16" />
+              <span v-if="i === pos" class="absolute inset-0 grid place-items-center bg-black/45 text-white"><Play :size="18" fill="currentColor" :stroke-width="0" /></span>
+            </span>
+            <span class="flex min-w-0 flex-1 flex-col">
+              <span class="line-clamp-2 text-[14px] leading-snug" :class="i === pos ? 'font-medium text-accent' : i < pos ? 'text-muted' : ''">{{ items[n].title }}</span>
+              <span class="truncate text-[12px] text-muted">{{ items[n].target?.artist || kindName(items[n].kind) }}</span>
+            </span>
+          </button>
+        </li>
+      </ol>
+    </aside>
     </div>
   </BaseModal>
 </template>

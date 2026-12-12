@@ -1516,6 +1516,8 @@
     "linkTabAlbum": "앨범",
     "liked": "좋아요",
     "nextUp": "다음 영상",
+    "shuffleList": "무작위 재생 목록",
+    "playList": "재생 목록",
     "similarArtists": "비슷한 아티스트",
     "myVideoPlaylists": "내 영상 재생목록",
     "pickerEmpty": "아직 영상 재생목록가 없습니다. 위에 이름을 입력하고 ‘만들기’를 누르면 새 목록을 만들고 이 영상을 담습니다.",

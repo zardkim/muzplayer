@@ -98,7 +98,7 @@ export const useUi = defineStore('ui', () => {
   // a song's videos changed in the video sheet: lists showing it update their YouTube mark
   const videoChanged = ref<{ trackId: number; has: boolean } | null>(null)
   // the video player (App.vue): videos one after another (or shuffled), from start
-  const videoQueue = ref<{ items: import('../types').VideoListItem[]; start: number; shuffle?: boolean; title?: string } | null>(null)
+  const videoQueue = ref<{ items: import('../types').VideoListItem[]; start: number; shuffle?: boolean; title?: string; list?: boolean } | null>(null) // list: the play order beside the video (the Music videos page's shuffle)
   // a NAS video's thumbnail made again: its new address (the browser keeps the old one a day)
   const thumbBust = ref<Record<number, number>>({})
   const inlineVideo = ref<number | null>(null) // the video card playing in place (InlineVideo.vue)

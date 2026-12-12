@@ -1516,6 +1516,8 @@
     "linkTabAlbum": "Album",
     "liked": "Liked",
     "nextUp": "Up next",
+    "shuffleList": "Shuffled list",
+    "playList": "Play list",
     "similarArtists": "Similar artists",
     "myVideoPlaylists": "My video playlists",
     "pickerEmpty": "No video playlists yet. Type a name above and press Create to make one with this video in it.",

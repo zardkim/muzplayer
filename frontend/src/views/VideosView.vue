@@ -143,7 +143,7 @@ function seeAll(k: string) {
 }
 function playAll(shuffle: boolean) {
   const items = shown.value
-  if (items.length) ui.videoQueue = { items, start: shuffle ? Math.floor(Math.random() * items.length) : 0, shuffle }
+  if (items.length) ui.videoQueue = { items, start: shuffle ? Math.floor(Math.random() * items.length) : 0, shuffle, list: shuffle }
 }
 </script>
 
