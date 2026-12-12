@@ -49,3 +49,22 @@ export async function updateApp(): Promise<void> {
     updateFailed.value = true
   }
 }
+
+// Settings → about, in the app: "check for updates" looks again (not the hour-old answer).
+// 'latest': this is the newest; 'available': a newer one (update now); 'failed': the lookup failed.
+export const checking = ref(false)
+export const checkResult = ref<'latest' | 'available' | 'failed' | null>(null)
+export async function checkAppUpdate(): Promise<void> {
+  if (!native || checking.value) return
+  checking.value = true
+  checkResult.value = null
+  try {
+    const r = await api<AppRelease>('/apps/windows?fresh=1')
+    appRelease.value = r
+    checkResult.value = !r.version ? 'failed' : appUpdateAvailable.value ? 'available' : 'latest'
+  } catch {
+    checkResult.value = 'failed'
+  } finally {
+    checking.value = false
+  }
+}

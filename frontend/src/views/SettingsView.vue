@@ -1,13 +1,13 @@
 <script setup lang="ts">
 import { computed, onMounted, ref } from 'vue'
 import { useI18n } from 'vue-i18n'
-import { AudioLines, BookHeadphones, Check, ChevronRight, Download, ExternalLink, HardDrive, House, Info, MonitorSmartphone, Play, Plug, Radio, Smartphone, Sparkles, User } from '@lucide/vue'
+import { AudioLines, BookHeadphones, Check, CheckCircle2, ChevronRight, Download, ExternalLink, HardDrive, RefreshCw, House, Info, MonitorSmartphone, Play, Plug, Radio, Smartphone, Sparkles, User } from '@lucide/vue'
 import { api } from '../api'
 import { appConfig } from '../config'
 import { errorMessage } from '../i18n'
 import { install, installPrompt, isAndroid, isIos, isStandalone, isWindows } from '../pwa'
 import { native } from '../native'
-import { appRelease, appUpdateAvailable, appUrl, isMacApp, loadAppRelease, updateApp, updateFailed, updating } from '../appUpdate'
+import { appRelease, appUpdateAvailable, appUrl, checkAppUpdate, checking, checkResult, isMacApp, loadAppRelease, updateApp, updateFailed, updating } from '../appUpdate'
 import { useAuth } from '../stores/auth'
 import { SKIPS, usePlayer } from '../stores/player'
 import { APP_ICONS, CACHE_SIZES, CROSSFADES, PREFETCH_COUNTS, useUi } from '../stores/ui'
@@ -345,6 +345,41 @@ const aboutLinks = [
               <span class="font-display text-[14px] text-muted">{{ version ? t('settings.version', { v: version }) : '' }}</span>
               <span v-if="native" class="text-[13px] text-muted">{{ t(native.platform === 'mac' ? 'settings.inMacApp' : 'settings.inWindowsApp', { v: native.version }) }}</span>
             </div>
+          </div>
+          <!-- in the Windows / Mac app: look for a newer app now (appUpdate.ts) and update it in place -->
+          <div v-if="native" class="flex flex-col gap-3 rounded-2xl bg-surface px-4 py-3.5 text-[14px]">
+            <div class="flex flex-wrap items-center gap-3">
+              <span class="min-w-0 flex-1">{{ t('appUpdate.current', { v: native.version }) }}</span>
+              <button
+                type="button"
+                class="flex h-9 items-center gap-2 rounded-full border border-line px-4 text-[13px] hover:bg-surface-2 disabled:opacity-60"
+                :disabled="checking || updating !== null"
+                @click="checkAppUpdate"
+              >
+                <RefreshCw :size="15" :stroke-width="1.8" :class="checking ? 'animate-spin' : ''" />{{ checking ? t('appUpdate.checking') : t('appUpdate.check') }}
+              </button>
+            </div>
+            <p v-if="checkResult === 'latest'" class="flex items-center gap-2 text-[13px] text-muted">
+              <CheckCircle2 :size="15" :stroke-width="1.8" class="text-accent" />{{ t('appUpdate.upToDate') }}
+            </p>
+            <p v-else-if="checkResult === 'failed'" class="text-[13px] text-danger">{{ t('appUpdate.checkFailed') }}</p>
+            <template v-if="winUpdate">
+              <p class="text-[13px] font-medium">{{ t('appUpdate.title', { v: appRelease!.version }) }}</p>
+              <button
+                v-if="native.update && appUrl"
+                type="button"
+                class="flex h-10 items-center justify-center self-start rounded-full bg-ink px-5 text-[14px] text-on-ink disabled:opacity-70"
+                :disabled="updating !== null"
+                @click="updateApp"
+              >
+                {{ updating === null ? t('settings.windowsUpdate') : updating >= 1 ? t('settings.windowsInstalling') : t('settings.windowsUpdating', { n: Math.round(updating * 100) }) }}
+              </button>
+              <a v-else :href="appRelease!.page" target="_blank" rel="noopener" class="flex items-center gap-1 self-start text-[13px] text-accent underline">
+                {{ t('appUpdate.downloads') }}<ExternalLink :size="12" :stroke-width="1.8" />
+              </a>
+              <span v-if="updating !== null" class="h-1 w-full rounded-full bg-line"><span class="block h-full rounded-full bg-accent transition-[width]" :style="{ width: `${Math.round(updating * 100)}%` }" /></span>
+              <p v-if="updateFailed" class="text-[13px] text-danger">{{ t('settings.windowsUpdateFailed') }}</p>
+            </template>
           </div>
           <p class="text-[14px] font-light leading-relaxed text-soft">{{ t('settings.aboutText') }}</p>
           <div class="flex flex-col gap-1 rounded-2xl bg-surface px-4 py-3.5 text-[14px]">

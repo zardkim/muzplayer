@@ -68,9 +68,10 @@ def get_config(db: Session = Depends(get_db, scope="function")):
 
 
 @router.get("/apps/windows")
-def windows_app(_: User = Depends(current_user)):
-    """The desktop app's latest release (Windows installer, Mac zips), for the settings page and the app's update."""
-    return windows_app_mod.latest()
+def windows_app(fresh: bool = False, _: User = Depends(current_user)):
+    """The desktop app's latest release (Windows installer, Mac zips), for the settings page and the app's update.
+    fresh: the app's "check for updates" (looked up again rather than kept for the hour)."""
+    return windows_app_mod.latest(fresh)
 
 
 class LoginIn(BaseModel):

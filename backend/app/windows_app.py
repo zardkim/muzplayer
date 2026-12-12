@@ -13,6 +13,7 @@ from .config import settings
 
 log = logging.getLogger(__name__)
 KEEP = 3600
+FRESH = 30  # "check for updates" looks again, but not more often than this
 _cached: tuple[float, dict | None] = (0.0, None)
 
 
@@ -25,11 +26,12 @@ def _api_url(releases: str) -> str:
     return urllib.parse.urlunsplit((u.scheme, u.netloc, f"/api/v1/repos/{owner_repo}/releases/latest", "", ""))
 
 
-def latest() -> dict:
+def latest(fresh: bool = False) -> dict:
+    """fresh: the app's settings asked ("check for updates"): looked up again unless it just was."""
     global _cached
     page = settings.windows_app_releases
     at, found = _cached
-    if time.monotonic() - at < KEEP and found is not None:
+    if time.monotonic() - at < (FRESH if fresh else KEEP) and found is not None:
         return found
     out = {"page": f"{page}/latest", "version": None, "url": None, "size": None, "mac": {}}
     try:
