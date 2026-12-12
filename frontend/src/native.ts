@@ -8,13 +8,13 @@ import { useUi } from './stores/ui'
 // puts window.muzNative here: we tell it what plays (the tray's menu, the taskbar's progress, the
 // mini player) and run its commands. In a browser there is no window.muzNative and none of this runs.
 
-type Command = 'toggle' | 'next' | 'prev'
+type Command = 'toggle' | 'next' | 'prev' | 'video' // video: the song's music videos (since app 0.7.3)
 interface MuzNative {
   platform: string // 'windows' | 'mac'
   version: string
   arch?: string // since app 0.5.0: 'x64' | 'arm64' (which Mac zip its update takes)
   /** `cover` (a data: URL, for the mini player) comes only when it changes; older apps ignore it. */
-  state(s: { title: string; artist: string; playing: boolean; position: number; duration: number; cover?: string }): void
+  state(s: { title: string; artist: string; playing: boolean; position: number; duration: number; cover?: string; video?: boolean }): void
   onCommand(handler: (cmd: Command) => void): void
   /** Since app 0.3.0 (a Mac: 0.5.0): downloads the installer (a Mac: the zip), installs it and restarts in the new version. */
   update?(url: string): Promise<{ ok: boolean; error?: string }>
@@ -35,6 +35,11 @@ export function connectNative() {
     if (cmd === 'toggle') player.toggle()
     else if (cmd === 'next') player.next()
     else if (cmd === 'prev') player.prev()
+    else if (cmd === 'video') {
+      // the song's music videos (the mini player's video button): the list to pick one from
+      const tr = player.mode === 'music' ? player.current : null
+      if (tr?.has_video) useUi().videoTarget = { trackId: tr.id, title: tr.title, artist: tr.artist }
+    }
   })
   let lastSent = 0
   let lastCover = ''
@@ -70,6 +75,7 @@ export function connectNative() {
       playing: player.playing,
       position: book ? player.bookPos : player.currentTime,
       duration: live ? 0 : book ? book.duration ?? 0 : player.duration,
+      video: !!track?.has_video, // the mini player shows its music video button
       ...(cover ? { cover } : {}),
     })
     cover = undefined
