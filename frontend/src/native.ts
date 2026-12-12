@@ -74,10 +74,11 @@ export function connectNative() {
     })
     cover = undefined
   }
-  // on every change of song or play state, and every few seconds for the taskbar's progress
+  // on every change of song or play state, and every second while it plays (the taskbar's progress,
+  // and the mini player stays right even if a change got lost)
   watch(() => [player.mode, player.current?.id, player.station?.id, player.book?.id, player.chapter?.title, player.playing], () => (send(), loadCover()), { immediate: true })
   watch(() => player.currentTime, () => {
-    if (Date.now() - lastSent > 5000) send()
+    if (Date.now() - lastSent > 1000) send()
   })
 
   // the mini player's lyrics: the line being sung, the one before and the one after (synced), or none
