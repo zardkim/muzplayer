@@ -21,7 +21,7 @@ interface MuzNative {
   onUpdateProgress?(handler: (fraction: number) => void): void
   /** Since app 0.6.0: the mini player's lyrics (the line sung and the next), its colours (the
    *  theme's), and opening or closing it from the page. */
-  lyric?(l: { now: string; next: string; synced: boolean } | null): void
+  lyric?(l: { prev?: string; now: string; next: string; synced: boolean } | null): void
   theme?(colors: Record<string, string>): void
   toggleMini?(): void
 }
@@ -80,7 +80,7 @@ export function connectNative() {
     if (Date.now() - lastSent > 5000) send()
   })
 
-  // the mini player's lyrics: the line being sung and the one after (synced), or none
+  // the mini player's lyrics: the line being sung, the one before and the one after (synced), or none
   if (native.lyric) {
     const lyrics = useLyrics()
     const first = (text: string | undefined) => (text ?? '').split('\n')[0]
@@ -90,7 +90,7 @@ export function connectNative() {
         const synced = player.mode === 'music' ? lyrics.lyrics?.synced : null
         if (!synced?.length) return native.lyric!(null)
         const i = lyrics.activeIndex
-        native.lyric!({ now: i >= 0 ? first(synced[i][1]) || '♪' : '', next: first(synced[i + 1]?.[1]), synced: true })
+        native.lyric!({ prev: i > 0 ? first(synced[i - 1][1]) : '', now: i >= 0 ? first(synced[i][1]) || '♪' : '', next: first(synced[i + 1]?.[1]), synced: true })
       },
       { immediate: true },
     )
