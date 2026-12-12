@@ -2,6 +2,10 @@
 
 muzplayer의 버전별 변경 사항입니다(개발 계획서 `music_player_plan.md`의 변경 이력에서 만듦).
 
+## 0.84.1 — 2026-12-12
+
+재생 페이지 배치 — 넓은 화면(xl)에서 왼쪽에 곡 정보와 가사를 위아래로, 오른쪽에 재생 대기열을 세로 전체 높이로(좁은 화면은 그대로 곡 정보 아래 가사·대기열 탭). 가사의 지금 줄을 테마 강조색으로(휴대폰 전체 화면 플레이어는 커버 색 위라 그대로). 데스크톱 앱 0.4.1: 맥 메뉴 막대 메뉴 항목 앞에 아이콘(SF Symbols), 릴리즈에 맥용 zip(인텔·M 칩)
+
 ## 0.84.0 — 2026-12-12
 
 맥에서 쓰기. 데스크톱 앱(muzplayer-windows 0.4.0)이 macOS에서도 동작(메뉴 막대·Dock·⌃⌥⌘ 단축키·앱/편집 메뉴, 맥에서 빌드)하고 Windows·맥 공통으로 미니 플레이어·로그인할 때 열기. 웹 앱 `native.ts`가 앱에 커버(data: URL, 바뀔 때만)를 보내고, 설정의 앱 안내가 'Mac 앱'을 구분. `clients/macos`: `muz` 명령(원격 재생 API, bash 3.2·curl·jq), SwiftBar 메뉴 막대 플러그인, Raycast Script Commands, Alfred용 출력, `install.sh`. 위키 'macOS'(Dock에 추가, Mac 앱 빌드, 단축어·Siri — 맥은 `muz`, 아이폰은 URL 요청 — SwiftBar·Raycast·Alfred)

@@ -77,7 +77,8 @@ watch(() => lyrics.lyrics, async () => {
               class="w-full origin-left text-left leading-snug transition-[color,transform] duration-300"
               :class="[
                 large || bold ? 'font-bold' : '',
-                i === lyrics.activeIndex ? (large || bold ? 'text-ink' : 'font-semibold text-ink') : bold ? 'text-ink/35' : 'text-ink/30 hover:text-ink/60',
+                // the line being sung: the theme's accent (over the cover's colours on the phone, plain ink)
+                i === lyrics.activeIndex ? (bold ? 'text-ink' : large ? 'text-accent' : 'font-semibold text-accent') : bold ? 'text-ink/35' : 'text-ink/30 hover:text-ink/60',
                 (large || bold) && i === lyrics.activeIndex ? 'scale-[1.02]' : '',
               ]"
               :style="{ fontSize: `${(large ? 28 : bold ? 27 : 19) * scale}px` }"

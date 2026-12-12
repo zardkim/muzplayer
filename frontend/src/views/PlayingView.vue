@@ -55,10 +55,15 @@ function videos() {
     <p class="font-light text-muted">{{ t('player.notPlaying') }}</p>
   </div>
 
-  <div v-else class="flex flex-col gap-6">
+  <!-- wide windows: the song over the lyrics on the left, the queue the whole height on the right;
+       narrower: the song, then lyrics and queue as tabs -->
+  <div
+    v-else
+    class="flex flex-col gap-6 xl:grid xl:h-[max(600px,calc(100dvh-308px))] xl:grid-cols-[minmax(0,1fr)_minmax(320px,400px)] xl:grid-rows-[auto_minmax(0,1fr)]"
+  >
     <!-- the song -->
     <section
-      class="relative flex items-end gap-8 overflow-hidden rounded-3xl p-6 lg:p-8"
+      class="relative flex items-end gap-8 overflow-hidden rounded-3xl p-6 lg:p-8 xl:col-start-1 xl:row-start-1"
       :style="{ background: `linear-gradient(120deg, color-mix(in srgb, ${glow} var(--glow-strong), var(--color-bg)) 0%, color-mix(in srgb, ${glow} var(--glow-soft), var(--color-bg)) 100%)` }"
     >
       <CoverArt
@@ -121,13 +126,14 @@ function videos() {
         {{ tab === 'lyrics' ? t('player.lyrics') : t('player.queue') }}
       </button>
     </div>
-    <!-- sized to fill the window under the song (top bar, page padding and the bottom bar taken off) -->
-    <div class="grid h-[max(340px,calc(100dvh-22vh-460px))] grid-rows-[minmax(0,1fr)] gap-6 xl:h-[max(340px,calc(100dvh-22vh-396px))] xl:grid-cols-[minmax(0,1fr)_minmax(320px,400px)]">
-      <section class="min-h-0 flex-col rounded-3xl bg-surface py-2" :class="ui.playerTab === 'lyrics' ? 'flex' : 'hidden xl:flex'" :aria-label="t('player.lyrics')">
+    <!-- sized to fill the window under the song (top bar, page padding and the bottom bar taken off);
+         wide: its two panels go into the page's grid (contents) -->
+    <div class="grid h-[max(340px,calc(100dvh-22vh-460px))] grid-rows-[minmax(0,1fr)] gap-6 xl:contents">
+      <section class="min-h-0 flex-col rounded-3xl bg-surface py-2 xl:col-start-1 xl:row-start-2" :class="ui.playerTab === 'lyrics' ? 'flex' : 'hidden xl:flex'" :aria-label="t('player.lyrics')">
         <h2 class="hidden px-6 pt-4 text-[17px] font-bold xl:block">{{ t('player.lyrics') }}</h2>
         <LyricsPanel large class="min-h-0 flex-1 px-6" />
       </section>
-      <section class="min-h-0 flex-col rounded-3xl bg-surface p-2" :class="ui.playerTab === 'queue' ? 'flex' : 'hidden xl:flex'" :aria-label="t('player.queue')">
+      <section class="min-h-0 flex-col rounded-3xl bg-surface p-2 xl:col-start-2 xl:row-span-2 xl:row-start-1" :class="ui.playerTab === 'queue' ? 'flex' : 'hidden xl:flex'" :aria-label="t('player.queue')">
         <div class="flex flex-none items-center justify-between px-4 pb-2 pt-4">
           <h2 class="hidden text-[17px] font-bold xl:block">{{ t('player.queue') }}</h2>
           <button
