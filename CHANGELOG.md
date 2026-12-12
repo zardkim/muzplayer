@@ -2,6 +2,10 @@
 
 muzplayer의 버전별 변경 사항입니다(개발 계획서 `music_player_plan.md`의 변경 이력에서 만듦).
 
+## 0.84.0 — 2026-12-12
+
+맥에서 쓰기. 데스크톱 앱(muzplayer-windows 0.4.0)이 macOS에서도 동작(메뉴 막대·Dock·⌃⌥⌘ 단축키·앱/편집 메뉴, 맥에서 빌드)하고 Windows·맥 공통으로 미니 플레이어·로그인할 때 열기. 웹 앱 `native.ts`가 앱에 커버(data: URL, 바뀔 때만)를 보내고, 설정의 앱 안내가 'Mac 앱'을 구분. `clients/macos`: `muz` 명령(원격 재생 API, bash 3.2·curl·jq), SwiftBar 메뉴 막대 플러그인, Raycast Script Commands, Alfred용 출력, `install.sh`. 위키 'macOS'(Dock에 추가, Mac 앱 빌드, 단축어·Siri — 맥은 `muz`, 아이폰은 URL 요청 — SwiftBar·Raycast·Alfred)
+
 ## 0.83.2 — 2026-12-11
 
 원격 재생 `play_book {book_id, position?}`(PR #1의 새 커밋: 받기를 켠 기기에서 오디오북을 듣던 곳부터, 위치는 책 전체 기준). 기기가 보고하는 오디오북 위치·길이를 파일 안이 아니라 책 전체 기준으로(`play_book`의 위치와 같게). 위키 '외부 연동'에 `play_book`·오디오북 검색

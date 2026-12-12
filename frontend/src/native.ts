@@ -1,16 +1,17 @@
 import { watch } from 'vue'
 import { usePlayer } from './stores/player'
 
-// The Windows app (muzplayer-windows, Electron) shows this web app in its window and adds a tray
-// and global shortcuts. When it does, its preload puts window.muzNative here: we tell it what
-// plays (the tray's tooltip and menu, the taskbar's progress) and run its commands. In a browser
-// there is no window.muzNative and none of this runs.
+// The desktop app (muzplayer-windows, Electron; Windows and macOS) shows this web app in its window
+// and adds a tray / menu bar icon, global shortcuts and a mini player. When it does, its preload
+// puts window.muzNative here: we tell it what plays (the tray's menu, the taskbar's progress, the
+// mini player) and run its commands. In a browser there is no window.muzNative and none of this runs.
 
 type Command = 'toggle' | 'next' | 'prev'
 interface MuzNative {
   platform: string
   version: string
-  state(s: { title: string; artist: string; playing: boolean; position: number; duration: number }): void
+  /** `cover` (a data: URL, for the mini player) comes only when it changes; older apps ignore it. */
+  state(s: { title: string; artist: string; playing: boolean; position: number; duration: number; cover?: string }): void
   onCommand(handler: (cmd: Command) => void): void
   /** Since app 0.3.0: downloads the installer, installs it and restarts in the new version. */
   update?(url: string): Promise<{ ok: boolean; error?: string }>
@@ -28,6 +29,28 @@ export function connectNative() {
     else if (cmd === 'prev') player.prev()
   })
   let lastSent = 0
+  let lastCover = ''
+  let cover: string | undefined // the next state carries it
+  // the artwork the store gave the Media Session (a song's album, a station's logo, a book's cover),
+  // read once it is set, as a data: URL: the app's mini player page can't send the server's cookie
+  const loadCover = () =>
+    window.setTimeout(async () => {
+      const src = navigator.mediaSession?.metadata?.artwork?.[0]?.src ?? ''
+      if (!src || src === lastCover) return
+      lastCover = src
+      try {
+        const blob = await (await fetch(src, { credentials: 'same-origin' })).blob()
+        cover = await new Promise<string>((resolve, reject) => {
+          const reader = new FileReader()
+          reader.onload = () => resolve(String(reader.result))
+          reader.onerror = () => reject(reader.error)
+          reader.readAsDataURL(blob)
+        })
+        send()
+      } catch {
+        /* no cover: the mini player keeps its placeholder */
+      }
+    }, 200)
   const send = () => {
     lastSent = Date.now()
     const live = player.mode === 'live' ? player.station : null
@@ -39,10 +62,12 @@ export function connectNative() {
       playing: player.playing,
       position: book ? player.bookPos : player.currentTime,
       duration: live ? 0 : book ? book.duration ?? 0 : player.duration,
+      ...(cover ? { cover } : {}),
     })
+    cover = undefined
   }
   // on every change of song or play state, and every few seconds for the taskbar's progress
-  watch(() => [player.mode, player.current?.id, player.station?.id, player.book?.id, player.chapter?.title, player.playing], send, { immediate: true })
+  watch(() => [player.mode, player.current?.id, player.station?.id, player.book?.id, player.chapter?.title, player.playing], () => (send(), loadCover()), { immediate: true })
   watch(() => player.currentTime, () => {
     if (Date.now() - lastSent > 5000) send()
   })

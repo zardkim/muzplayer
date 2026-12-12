@@ -871,6 +871,7 @@
     "appIconIos": "iPhone can't change an icon already on the home screen; the one picked is used when the app is added (Auto: light or dark mode at that time). ① Pick it here, ② remove the muzplayer icon from the home screen, ③ open this address in Safari (signed in to the same account) and reload, ④ Share → Add to Home Screen. The preview there should show the icon you picked.",
     "appIconAndroid": "This icon is used when you install the app. If it's installed already, Chrome may change it within a day; if not, uninstall and install it again. Themed icons (Android 13+) follow the phone's colours.",
     "inWindowsApp": "Running in the muzplayer Windows app {v}.",
+    "inMacApp": "Running in the muzplayer Mac app {v}.",
     "playerLog": "Playback log",
     "playerLogHelp": "If playback after a call or the lock screen buttons misbehave, copy this log and send it. It stays on this device.",
     "playerLogCopy": "Copy",

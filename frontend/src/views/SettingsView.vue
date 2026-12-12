@@ -289,7 +289,7 @@ const aboutLinks = [
 
         <section v-if="shown === 'install'" class="flex flex-col gap-3">
           <h2 class="hidden text-[22px] font-bold md:block">{{ t('settings.installTitle') }}</h2>
-          <p v-if="native" class="font-light text-muted">{{ t('settings.inWindowsApp', { v: native.version }) }}</p>
+          <p v-if="native" class="font-light text-muted">{{ t(native.platform === 'mac' ? 'settings.inMacApp' : 'settings.inWindowsApp', { v: native.version }) }}</p>
           <p v-else-if="isStandalone" class="font-light text-muted">{{ t('settings.installed') }}</p>
           <button v-else-if="installPrompt" type="button" class="h-11 self-start rounded-full bg-ink px-5 text-[15px] text-on-ink" @click="install">{{ t('settings.installApp') }}</button>
           <p v-else-if="isIos" class="font-light text-muted">{{ t('settings.installIos') }}</p>
@@ -363,7 +363,7 @@ const aboutLinks = [
             <div class="flex flex-col">
               <span class="text-[20px] font-bold">muzplayer</span>
               <span class="font-display text-[14px] text-muted">{{ version ? t('settings.version', { v: version }) : '' }}</span>
-              <span v-if="native" class="text-[13px] text-muted">{{ t('settings.inWindowsApp', { v: native.version }) }}</span>
+              <span v-if="native" class="text-[13px] text-muted">{{ t(native.platform === 'mac' ? 'settings.inMacApp' : 'settings.inWindowsApp', { v: native.version }) }}</span>
             </div>
           </div>
           <p class="text-[14px] font-light leading-relaxed text-soft">{{ t('settings.aboutText') }}</p>

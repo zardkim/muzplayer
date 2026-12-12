@@ -1,0 +1,173 @@
+#!/bin/bash
+# muz — muzplayer from the command line, for macOS Shortcuts / Siri, SwiftBar, Raycast and Alfred.
+# It plays on a device that has "receive remote playback" on (Settings → 외부 연동), through the
+# personal API token API (wiki: 외부-연동). Needs curl and jq (both come with macOS 15 and later).
+# Written for macOS's bash 3.2: no associative arrays, no ${x,,}.
+#
+#   muz setup                 server address and API token (kept in ~/.config/muzplayer/cli.conf)
+#   muz play 아이유 밤편지     search and play, best match first
+#   muz toggle | pause | resume | next | prev
+#   muz vol 40                volume 0–100
+#   muz now                   what is playing ("밤편지 · 아이유"); muz now --json for all of it
+#   muz devices               the devices open now
+#   muz search 아이유          track ids and titles;  muz track <id> plays one
+#   muz alfred <query>        Alfred Script Filter JSON
+#   muz api GET /remote/devices [json]   any API call (prints the JSON)
+set -u
+set -o pipefail
+
+CONF="${MUZ_CONF:-$HOME/.config/muzplayer/cli.conf}"
+
+die() { printf '%s\n' "$*" >&2; exit 1; }
+need() { command -v "$1" >/dev/null 2>&1 || die "$1 이(가) 필요합니다. (brew install $1)"; }
+need curl
+need jq
+
+conf_get() { [ -f "$CONF" ] && sed -n "s/^$1=//p" "$CONF" | tail -n 1; }
+MUZ_URL="${MUZ_URL:-$(conf_get MUZ_URL)}"
+MUZ_TOKEN="${MUZ_TOKEN:-$(conf_get MUZ_TOKEN)}"
+MUZ_DEVICE="${MUZ_DEVICE:-$(conf_get MUZ_DEVICE)}"
+
+# api METHOD PATH [JSON]: prints the body; exits with a message in Korean on an error
+api() {
+  [ -n "$MUZ_URL" ] && [ -n "$MUZ_TOKEN" ] || die "먼저 'muz setup'으로 서버 주소와 API 토큰을 넣으세요."
+  local out code body
+  if [ $# -ge 3 ]; then
+    out=$(curl -sS --max-time 15 -X "$1" -H "Authorization: Bearer $MUZ_TOKEN" -H 'Content-Type: application/json' \
+      --data-binary "$3" -w '\n%{http_code}' "$MUZ_URL/api/v1$2") || die "서버에 연결하지 못했습니다: $MUZ_URL"
+  else
+    out=$(curl -sS --max-time 15 -X "$1" -H "Authorization: Bearer $MUZ_TOKEN" \
+      -w '\n%{http_code}' "$MUZ_URL/api/v1$2") || die "서버에 연결하지 못했습니다: $MUZ_URL"
+  fi
+  code=$(printf '%s' "$out" | tail -n 1)
+  body=$(printf '%s' "$out" | sed '$d')
+  case "$code" in
+    2??) printf '%s\n' "$body"; return 0 ;;
+    401) die "API 토큰이 맞지 않거나 만료됐습니다. 설정 → 외부 연동에서 새로 만들고 'muz setup'을 다시 하세요." ;;
+    403) die "이 토큰으로는 할 수 없는 일입니다(토큰의 '할 수 있는 일'을 확인하세요)." ;;
+  esac
+  local detail
+  detail=$(printf '%s' "$body" | jq -r '.detail // empty' 2>/dev/null)
+  explain "${detail:-HTTP $code}"
+  exit 1
+}
+
+explain() {
+  case "$1" in
+    no_device_connected) echo "받기를 켠 기기가 없습니다. 소리 낼 기기에서 muzplayer를 열고 설정 → 외부 연동 → 받기를 켜 두세요." >&2 ;;
+    device_not_connected) echo "그 기기가 지금 열려 있지 않습니다." >&2 ;;
+    device_not_receiving) echo "그 기기는 원격 재생 받기가 꺼져 있습니다." >&2 ;;
+    no_match) echo "맞는 곡이 없습니다." >&2 ;;
+    autoplay_blocked) echo "그 기기에서 재생 버튼을 한 번 눌러 주세요(브라우저 자동 재생 제한)." >&2 ;;
+    queue_empty) echo "재생 목록이 비어 있습니다." >&2 ;;
+    *) echo "실패: $1" >&2 ;;
+  esac
+}
+
+# the device to play on: MUZ_DEVICE (a name or an id) when set, else the server's choice
+device_id() {
+  [ -n "$MUZ_DEVICE" ] || return 0
+  api GET /remote/devices | jq -r --arg d "$MUZ_DEVICE" \
+    '[.devices[] | select(.receive and (.device_id == $d or .device_name == $d))][0].device_id // empty'
+}
+
+# send COMMAND [ARGS_JSON]; prints what is playing after it
+send() {
+  local dev body r args="${2:-}"
+  [ -n "$args" ] || args='{}'
+  dev=$(device_id)
+  body=$(jq -nc --arg c "$1" --argjson a "$args" --arg d "$dev" \
+    '{command: $c, args: $a} + (if $d == "" then {} else {device_id: $d} end)')
+  r=$(api POST /remote/command "$body") || exit 1
+  if [ "$(printf '%s' "$r" | jq -r '.ok')" = "false" ]; then
+    explain "$(printf '%s' "$r" | jq -r '.error // "failed"')"
+    exit 1
+  fi
+  if [ "$(printf '%s' "$r" | jq -r '.acked')" = "false" ]; then
+    echo "명령을 보냈지만 기기가 답하지 않았습니다(화면이 꺼진 휴대폰 등)." >&2
+  fi
+  printf '%s' "$r" | jq -r '.state as $s | if $s.track then (if $s.playing then "▶ " else "❚❚ " end) + $s.track.title + " · " + ($s.track.artist // "") else (if $s.playing then "▶ 재생 중" else "멈춤" end) end'
+}
+
+# the device whose state "now" shows: MUZ_DEVICE, else a receiving one that is playing, else any
+now_json() {
+  api GET /remote/devices | jq -c --arg d "$MUZ_DEVICE" '
+    [.devices[] | select(.receive)] as $r
+    | (if $d != "" then [$r[] | select(.device_id == $d or .device_name == $d)] else [] end) as $named
+    | ($named[0] // ([$r[] | select(.state.playing)][0]) // ([$r[] | select(.state.track)][0]) // $r[0] // null)'
+}
+
+setup() {
+  local url token
+  printf 'muzplayer 주소 (예: https://music.example.com 또는 http://nas:18150): '
+  read -r url
+  url=$(printf '%s' "$url" | sed 's:/*$::')
+  case "$url" in http://*|https://*) ;; *) url="https://$url" ;; esac
+  printf 'API 토큰 (muz_…, 설정 → 외부 연동에서 만듦; 입력은 보이지 않음): '
+  read -rs token
+  echo
+  MUZ_URL="$url" MUZ_TOKEN="$token"
+  local me
+  me=$(api GET /auth/me | jq -r '.username // .name // "?"') || exit 1
+  mkdir -p "$(dirname "$CONF")"
+  ( umask 077; { echo "MUZ_URL=$url"; echo "MUZ_TOKEN=$token"; [ -n "$MUZ_DEVICE" ] && echo "MUZ_DEVICE=$MUZ_DEVICE"; } > "$CONF" )
+  chmod 600 "$CONF"
+  echo "연결됨: $me ($url). 설정은 $CONF 에 저장했습니다."
+  echo "특정 기기로만 보내려면 그 파일에 MUZ_DEVICE=기기이름 을 한 줄 넣으세요."
+}
+
+cmd="${1:-help}"
+[ $# -gt 0 ] && shift
+case "$cmd" in
+  setup) setup ;;
+  play)
+    [ $# -gt 0 ] || { send play; exit; }
+    send play_search "$(jq -nc --arg q "$*" '{q: $q, limit: 30}')" ;;
+  resume) send play ;;
+  toggle|pause|next|prev) send "$cmd" ;;
+  vol|volume)
+    case "${1:-}" in ''|*[!0-9]*) die "사용법: muz vol 0~100" ;; esac
+    send volume "$(jq -nc --argjson v "$1" '{volume: (([$v, 100] | min) / 100)}')" ;;
+  shuffle) send shuffle "$(jq -nc --arg o "${1:-on}" '{on: ($o != "off")}')" ;;
+  track) send play_track "$(jq -nc --argjson t "${1:?track id}" '{track_id: $t}')" ;;
+  album) send play_album "$(jq -nc --argjson a "${1:?album id}" '{album_id: $a}')" ;;
+  now)
+    j=$(now_json) || exit 1
+    if [ "${1:-}" = "--json" ]; then printf '%s\n' "$j"; exit; fi
+    printf '%s' "$j" | jq -r 'if . == null then "열려 있는 기기가 없습니다" elif .state.track then .state.track.title + " · " + (.state.track.artist // "") + (if .state.playing then "" else " (멈춤)" end) else "재생 중인 곡 없음" end' ;;
+  devices)
+    api GET /remote/devices | jq -r 'if (.devices | length) == 0 then "열려 있는 기기가 없습니다" else empty end, (.devices[] | (if .receive then "● " else "○ " end) + .device_name + (if .state.track then "  —  " + .state.track.title + " · " + (.state.track.artist // "") else "" end))' ;;
+  search)
+    q=$(jq -rn --arg q "$*" '$q | @uri')
+    api GET "/tracks?q=$q&sort=relevance&limit=${MUZ_LIMIT:-20}" | jq -r '.items[] | "\(.id)\t\(.title) · \(.artist // "")\t\(.album // "")"' ;;
+  alfred)
+    q=$(jq -rn --arg q "$*" '$q | @uri')
+    if [ -z "$*" ]; then echo '{"items":[{"title":"가수나 곡 이름을 입력하세요","valid":false}]}'; exit; fi
+    api GET "/tracks?q=$q&sort=relevance&limit=20" | jq -c --arg q "$*" '{items: (
+      [{title: ("‘" + $q + "’ 검색 결과 모두 재생"), subtitle: "가장 잘 맞는 곡부터", arg: ("q:" + $q)}]
+      + [.items[] | {title: .title, subtitle: ((.artist // "") + "  ·  " + (.album // "")), arg: ("t:" + (.id | tostring))}])}' ;;
+  alfred-run)
+    case "${1:-}" in
+      q:*) muzq="${1#q:}"; send play_search "$(jq -nc --arg q "$muzq" '{q: $q, limit: 30}')" ;;
+      t:*) send play_track "$(jq -nc --argjson t "${1#t:}" '{track_id: $t}')" ;;
+      *) die "?" ;;
+    esac ;;
+  api) [ $# -ge 2 ] || die "사용법: muz api GET /remote/devices [json]"; api "$@" ;;
+  help|-h|--help) cat <<'USAGE'
+muz — muzplayer 원격 재생 (받기를 켠 기기에서 소리가 납니다)
+
+  muz setup              서버 주소와 API 토큰 넣기
+  muz play 아이유 밤편지  검색해서 재생 (가장 잘 맞는 곡부터)
+  muz play               멈춘 곳부터 재생
+  muz toggle | pause | next | prev
+  muz vol 40             음량 0~100
+  muz shuffle on|off     셔플
+  muz now                지금 곡 (--json: 전부)
+  muz devices            열려 있는 기기
+  muz search 아이유       곡 번호와 제목;  muz track <번호>, muz album <번호>
+  muz alfred <검색어>     Alfred용 JSON
+  muz api GET /remote/devices [json]   API 직접 호출
+USAGE
+  ;;
+  *) die "모르는 명령: $cmd  (muz help)" ;;
+esac
