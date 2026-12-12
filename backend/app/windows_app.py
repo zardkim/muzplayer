@@ -1,4 +1,5 @@
-"""The Windows app's latest installer (Settings → add to home screen, on a PC): looked up on its
+"""The desktop app's latest release (Settings → add to home screen, on a PC; the app's own update):
+the Windows installer and the Mac zips (x64, arm64). Looked up on its
 public releases page's API (Gitea: <repo>/releases → /api/v1/repos/<owner>/<repo>/releases/latest),
 kept for an hour. When the lookup fails the settings page links to the releases page instead."""
 
@@ -30,7 +31,7 @@ def latest() -> dict:
     at, found = _cached
     if time.monotonic() - at < KEEP and found is not None:
         return found
-    out = {"page": f"{page}/latest", "version": None, "url": None, "size": None}
+    out = {"page": f"{page}/latest", "version": None, "url": None, "size": None, "mac": {}}
     try:
         with urllib.request.urlopen(_api_url(page), timeout=8) as r:
             rel = json.load(r)
@@ -38,6 +39,11 @@ def latest() -> dict:
         out["version"] = str(rel.get("tag_name", "")).lstrip("v") or None
         if exe:
             out["url"], out["size"] = exe.get("browser_download_url"), exe.get("size")
+        for a in rel.get("assets", []):  # muzplayer-<v>-mac-x64.zip, muzplayer-<v>-mac-arm64.zip
+            name = a.get("name", "").lower()
+            for arch in ("x64", "arm64"):
+                if name.endswith(f"-mac-{arch}.zip"):
+                    out["mac"][arch] = {"url": a.get("browser_download_url"), "size": a.get("size")}
         _cached = (time.monotonic(), out)
     except Exception as e:  # noqa: BLE001 - offline or moved: the page link still works
         log.info("windows app lookup failed: %s", e)

@@ -69,7 +69,7 @@ def get_config(db: Session = Depends(get_db, scope="function")):
 
 @router.get("/apps/windows")
 def windows_app(_: User = Depends(current_user)):
-    """The Windows app's latest installer, for the settings page on a PC."""
+    """The desktop app's latest release (Windows installer, Mac zips), for the settings page and the app's update."""
     return windows_app_mod.latest()
 
 

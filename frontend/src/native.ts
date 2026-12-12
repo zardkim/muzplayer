@@ -8,12 +8,13 @@ import { usePlayer } from './stores/player'
 
 type Command = 'toggle' | 'next' | 'prev'
 interface MuzNative {
-  platform: string
+  platform: string // 'windows' | 'mac'
   version: string
+  arch?: string // since app 0.5.0: 'x64' | 'arm64' (which Mac zip its update takes)
   /** `cover` (a data: URL, for the mini player) comes only when it changes; older apps ignore it. */
   state(s: { title: string; artist: string; playing: boolean; position: number; duration: number; cover?: string }): void
   onCommand(handler: (cmd: Command) => void): void
-  /** Since app 0.3.0: downloads the installer, installs it and restarts in the new version. */
+  /** Since app 0.3.0 (a Mac: 0.5.0): downloads the installer (a Mac: the zip), installs it and restarts in the new version. */
   update?(url: string): Promise<{ ok: boolean; error?: string }>
   onUpdateProgress?(handler: (fraction: number) => void): void
 }

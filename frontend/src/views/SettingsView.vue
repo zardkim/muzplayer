@@ -108,26 +108,31 @@ const sections = computed(() => [
 const open = computed(() => sections.value.find((x) => x.key === props.section) ?? null)
 
 // add to home screen, on a PC: the Windows app's installer (its latest release); in the app, a newer one
-const winApp = ref<{ page: string; version: string | null; url: string | null; size: number | null } | null>(null)
+// (the Mac app: its zip for this Mac's chip)
+type Release = { url: string | null; size: number | null }
+const winApp = ref<{ page: string; version: string | null; url: string | null; size: number | null; mac?: Partial<Record<string, Release>> } | null>(null)
+const isMacApp = native?.platform === 'mac'
 onMounted(() => {
-  if (isWindows) api<NonNullable<typeof winApp.value>>('/apps/windows').then((r) => (winApp.value = r)).catch(() => {})
+  if (isWindows || isMacApp) api<NonNullable<typeof winApp.value>>('/apps/windows').then((r) => (winApp.value = r)).catch(() => {})
 })
 const newer = (a: string, b: string) => {
   const x = a.split('.').map(Number), y = b.split('.').map(Number)
   for (let i = 0; i < 3; i++) if ((x[i] || 0) !== (y[i] || 0)) return (x[i] || 0) > (y[i] || 0)
   return false
 }
+/** What this app's update downloads: the installer, or the Mac zip for this chip. */
+const appUrl = computed(() => (isMacApp ? winApp.value?.mac?.[native?.arch ?? '']?.url : winApp.value?.url) ?? null)
 const winUpdate = computed(() => !!(native && winApp.value?.version && newer(winApp.value.version, native.version)))
 // in the app (0.3.0 and later): it downloads the installer itself, installs it and starts again;
 // an older app only gets the download link
 const updating = ref<number | null>(null)
 const updateError = ref('')
 async function updateApp() {
-  if (!native?.update || !winApp.value?.url) return
+  if (!native?.update || !appUrl.value) return
   updateError.value = ''
   updating.value = 0
   native.onUpdateProgress?.((f) => (updating.value = f))
-  const r = await native.update(winApp.value.url).catch(() => ({ ok: false, error: 'download' }))
+  const r = await native.update(appUrl.value).catch(() => ({ ok: false, error: 'download' }))
   if (!r.ok) {
     updating.value = null
     updateError.value = t('settings.windowsUpdateFailed')
@@ -313,14 +318,14 @@ const aboutLinks = [
           </div>
           <div v-if="winUpdate" class="mt-2 flex flex-col items-start gap-2.5 rounded-2xl bg-surface p-4">
             <p class="text-[14px]">{{ t('settings.windowsNewer', { v: winApp!.version }) }}</p>
-            <template v-if="native?.update && winApp!.url">
+            <template v-if="native?.update && appUrl">
               <button type="button" class="flex h-11 items-center gap-2 rounded-full bg-ink px-5 text-[15px] text-on-ink disabled:opacity-60" :disabled="updating !== null" @click="updateApp">
                 <Download :size="18" />{{ updating === null ? t('settings.windowsUpdate') : updating >= 1 ? t('settings.windowsInstalling') : t('settings.windowsUpdating', { n: Math.round(updating * 100) }) }}
               </button>
               <span v-if="updating !== null" class="h-1 w-full max-w-xs rounded-full bg-line"><span class="block h-full rounded-full bg-accent transition-[width]" :style="{ width: `${Math.round(updating * 100)}%` }" /></span>
               <p class="text-[13px] font-light text-muted">{{ t('settings.windowsUpdateHelp') }}</p>
             </template>
-            <a v-else :href="winApp!.url || winApp!.page" class="text-[14px] text-accent underline">{{ t('settings.windowsDownload') }}</a>
+            <a v-else :href="appUrl || winApp!.page" :target="isMacApp ? '_blank' : undefined" rel="noopener" class="text-[14px] text-accent underline">{{ isMacApp ? t('settings.macReleases') : t('settings.windowsDownload') }}</a>
             <p v-if="updateError" class="text-[13px] text-danger">{{ updateError }}</p>
           </div>
 
