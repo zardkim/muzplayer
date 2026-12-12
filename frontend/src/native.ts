@@ -1,5 +1,7 @@
 import { watch } from 'vue'
 import { usePlayer } from './stores/player'
+import { useLyrics } from './stores/lyrics'
+import { useUi } from './stores/ui'
 
 // The desktop app (muzplayer-windows, Electron; Windows and macOS) shows this web app in its window
 // and adds a tray / menu bar icon, global shortcuts and a mini player. When it does, its preload
@@ -17,6 +19,11 @@ interface MuzNative {
   /** Since app 0.3.0 (a Mac: 0.5.0): downloads the installer (a Mac: the zip), installs it and restarts in the new version. */
   update?(url: string): Promise<{ ok: boolean; error?: string }>
   onUpdateProgress?(handler: (fraction: number) => void): void
+  /** Since app 0.6.0: the mini player's lyrics (the line sung and the next), its colours (the
+   *  theme's), and opening or closing it from the page. */
+  lyric?(l: { now: string; next: string; synced: boolean } | null): void
+  theme?(colors: Record<string, string>): void
+  toggleMini?(): void
 }
 
 export const native = (window as unknown as { muzNative?: MuzNative }).muzNative ?? null
@@ -72,4 +79,32 @@ export function connectNative() {
   watch(() => player.currentTime, () => {
     if (Date.now() - lastSent > 5000) send()
   })
+
+  // the mini player's lyrics: the line being sung and the one after (synced), or none
+  if (native.lyric) {
+    const lyrics = useLyrics()
+    const first = (text: string | undefined) => (text ?? '').split('\n')[0]
+    watch(
+      () => [player.mode, lyrics.lyrics, lyrics.activeIndex] as const,
+      () => {
+        const synced = player.mode === 'music' ? lyrics.lyrics?.synced : null
+        if (!synced?.length) return native.lyric!(null)
+        const i = lyrics.activeIndex
+        native.lyric!({ now: i >= 0 ? first(synced[i][1]) || '♪' : '', next: first(synced[i + 1]?.[1]), synced: true })
+      },
+      { immediate: true },
+    )
+  }
+
+  // its colours: the theme's, read off the page once the theme is applied
+  if (native.theme) {
+    const ui = useUi()
+    const sendTheme = () => {
+      const css = getComputedStyle(document.documentElement)
+      const colors: Record<string, string> = {}
+      for (const k of ['bg', 'surface', 'surface-2', 'ink', 'muted', 'line', 'accent']) colors[k] = css.getPropertyValue(`--color-${k}`).trim()
+      native.theme!(colors)
+    }
+    watch(() => ui.theme, () => window.setTimeout(sendTheme, 50), { immediate: true })
+  }
 }

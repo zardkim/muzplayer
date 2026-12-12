@@ -2,6 +2,10 @@
 
 muzplayer의 버전별 변경 사항입니다(개발 계획서 `music_player_plan.md`의 변경 이력에서 만듦).
 
+## 0.85.1 — 2026-12-12
+
+데스크톱 앱의 미니 플레이어(앱 0.6.0) — 웹 앱 `native.ts`가 지금 부르는 가사 줄과 다음 줄(`native.lyric`), 테마 색(`native.theme`: bg·surface·ink·muted·accent)을 보내고, PC 플레이어 바에 미니 플레이어 버튼(`native.toggleMini`, 앱 안에서만). 미니 플레이어는 테마 색으로 그리고, 가사 두 줄을 켜고 끔(창 높이 92↔148, 기억)
+
 ## 0.85.0 — 2026-12-12
 
 뮤직 영상 — PC(마우스·트랙패드, `pwa.finePointer`)에서는 썸네일·제목을 누르면 큰 플레이어(팝업)로 재생, 휴대폰·태블릿은 그 자리에서 재생(그대로). 보기 방식 목록형·커버형(한 단계 크게)·격자형(`ViewToggle` page=videos). 새로 추가됨 — 기간 안에 만들어졌지만 곡은 전부터 있던 앨범(태그가 바뀌어 새 앨범 행이 생긴 것)은 '업데이트된 앨범'으로 따로(`/me/news`의 `updated_albums`·`counts.updated`), 앨범 목록에는 NEW 대신 UPDATED 배지(`album_out.songs_added_at`: 첫 곡이 들어온 때). PC 계정 메뉴에서 테마 바꾸기(`ThemeSwitch compact`). 맥 앱 자체 업데이트: `/apps/windows`가 맥 zip(x64·arm64)도 알려 주고 맥 앱의 설정 → 홈 화면에 추가에 '지금 업데이트'(앱 0.5.0: zip을 받아 풀고 ad-hoc 서명 후 바꿔 넣고 다시 열기). README에 맥 앱 처음 실행 안내(`xattr -cr`, M 칩은 `codesign -s -`)

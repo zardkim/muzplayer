@@ -673,6 +673,7 @@
     "empty": "Nothing played yet."
   },
   "player": {
+    "miniPlayer": "Mini player",
     "play": "Play",
     "pause": "Pause",
     "prev": "Previous",

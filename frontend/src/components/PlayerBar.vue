@@ -1,7 +1,8 @@
 <script setup lang="ts">
 import { computed, ref } from 'vue'
 import { useI18n } from 'vue-i18n'
-import { ChevronDown, MicVocal, Square } from '@lucide/vue'
+import { ChevronDown, MicVocal, PictureInPicture2, Square } from '@lucide/vue'
+import { native } from '../native'
 import { duration } from '../format'
 import { useLyrics } from '../stores/lyrics'
 import { usePlayer } from '../stores/player'
@@ -236,6 +237,10 @@ const segPos = computed(() => Math.min(segLength.value, Math.max(0, player.bookP
     </button>
     <button type="button" class="grid size-10 place-items-center rounded-full hover:bg-surface" :aria-label="t('player.queue')" :title="t('player.queue')" @click="openPlayer('queue')">
       <QueueIcon />
+    </button>
+    <!-- the Windows / Mac app (0.6.0 and later): its mini player, above other windows -->
+    <button v-if="native?.toggleMini" type="button" class="grid size-10 place-items-center rounded-full hover:bg-surface" :aria-label="t('player.miniPlayer')" :title="t('player.miniPlayer')" @click="native.toggleMini()">
+      <PictureInPicture2 :size="19" :stroke-width="1.3" />
     </button>
     <button v-if="$route.name !== 'playing'" type="button" class="grid size-9 place-items-center rounded-full text-muted hover:bg-surface hover:text-ink" :aria-label="t('player.hideBar')" :title="t('player.hideBar')" @click="ui.barHidden = true">
       <ChevronDown :size="18" :stroke-width="1.6" />
