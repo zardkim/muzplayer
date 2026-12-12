@@ -6,7 +6,7 @@
 
 <p align="center">
   A self-hosted web player for the music, audiobooks and music videos on your NAS — each family member with their own account<br>
-  Docker · installable on phones (PWA) · Windows app · Korean / English
+  Docker · installable on phones (PWA) · Windows and Mac apps · Korean / English
 </p>
 
 <p align="center">
@@ -33,7 +33,7 @@ muzplayer reads your NAS music folder as it is and shows it like a streaming app
 - **Music videos:** YouTube and NAS video files; extract the audio as m4a/mp3 with tags, cover and lyrics filled in
 - **Audiobooks:** chapters, speed, sleep timer, resume on any device, import from Audiobookshelf
 - **Multiple users:** per-account history, likes and playlists; sign-up approval; an admin page (scan, backup and restore, statistics)
-- **Everywhere:** install on phones (PWA) with lock-screen controls, any desktop browser, the Windows app
+- **Everywhere:** install on phones (PWA) with lock-screen controls, any desktop browser, the Windows and Mac apps
 
 ## Screenshots
 
@@ -179,6 +179,21 @@ docker compose pull && docker compose up -d
 ```
 
 Database migrations run by themselves when the app starts.
+
+## Windows and Mac apps
+
+A desktop app that shows the server's own web player, and keeps playing with the window closed: tray (Mac: menu bar), global shortcuts, a mini player and in-app updates. Download it from the [releases](https://gitea.nurilab.pe.kr/nuricom/muzplayer-windows/releases).
+
+- **Windows:** run `muzplayer-<version>-x64.exe`. If "Windows protected your PC" appears, choose More info → Run anyway.
+- **Mac:** unzip `muzplayer-<version>-mac-x64.zip` (Intel) or `-mac-arm64.zip` (Apple silicon) and move `muzplayer.app` to Applications.
+  **Before the first launch**, run this once in Terminal. The app is unsigned (personal use), so without it macOS says it is "damaged" and won't open it.
+
+  ```bash
+  xattr -cr /Applications/muzplayer.app                      # clear the downloaded-from-the-internet mark
+  codesign --force --deep -s - /Applications/muzplayer.app   # Apple silicon only: sign it on this Mac
+  ```
+
+  Later versions come through the app's Settings → Add to home screen → **Update now** (app 0.5.0 and later), with no commands needed.
 
 ## External services and trademarks
 

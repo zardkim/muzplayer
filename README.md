@@ -6,7 +6,7 @@
 
 <p align="center">
   NAS에 있는 음악·오디오북·뮤직 영상을 가족·지인이 각자 계정으로 듣는 셀프호스팅 웹 플레이어<br>
-  Docker · 휴대폰 앱처럼 설치(PWA) · Windows 앱 · 한국어 / English
+  Docker · 휴대폰 앱처럼 설치(PWA) · Windows·Mac 앱 · 한국어 / English
 </p>
 
 <p align="center">
@@ -31,7 +31,7 @@ muzplayer는 NAS의 음악 폴더를 그대로 읽어 스트리밍 앱처럼 보
 - **뮤직 영상:** YouTube·NAS 영상 등록과 재생, 영상에서 음원 추출(m4a/mp3, 태그·커버·가사 자동)
 - **오디오북:** 챕터·속도·취침 타이머, 기기를 바꿔도 이어 듣기, Audiobookshelf에서 가져오기
 - **여러 사용자:** 계정별 기록·좋아요·플레이리스트, 회원가입 승인, 관리자 화면(스캔·백업·복원·통계)
-- **어디서나:** 휴대폰 홈 화면에 설치(PWA)·잠금 화면 조작, PC 브라우저, [Windows 앱](https://github.com/zardkim/muzplayer/wiki/Windows-앱)
+- **어디서나:** 휴대폰 홈 화면에 설치(PWA)·잠금 화면 조작, PC 브라우저, [Windows 앱](https://github.com/zardkim/muzplayer/wiki/Windows-앱)·[Mac 앱](https://github.com/zardkim/muzplayer/wiki/macOS), 맥의 단축어·Siri·메뉴 막대
 
 자세한 설명은 [위키](https://github.com/zardkim/muzplayer/wiki)에 있습니다.
 
@@ -214,6 +214,24 @@ docker compose pull && docker compose up -d
 ```
 
 DB 변경은 앱이 시작할 때 자동으로 적용됩니다. 버전별로 따로 할 일은 위키의 [업데이트](https://github.com/zardkim/muzplayer/wiki/업데이트)에 있습니다.
+
+## Windows·Mac 앱
+
+서버의 웹 화면을 그대로 띄우는 데스크톱 앱입니다. 창을 닫아도 재생하고, 트레이(맥: 메뉴 막대), 전역 단축키, 미니 플레이어, 앱 안에서 업데이트를 지원합니다.
+[릴리즈](https://gitea.nurilab.pe.kr/nuricom/muzplayer-windows/releases)에서 받습니다.
+
+- **Windows:** `muzplayer-<버전>-x64.exe`를 실행합니다. "Windows의 PC 보호" 창이 뜨면 추가 정보 → 실행을 누릅니다.
+- **Mac:** `muzplayer-<버전>-mac-x64.zip`(인텔) 또는 `-mac-arm64.zip`(M 칩)을 받아 풀고, `muzplayer.app`을 응용 프로그램 폴더로 옮깁니다.
+  **처음 실행하기 전에** 터미널에서 한 번 실행합니다. 서명하지 않은 개인용 앱이라, 이렇게 하지 않으면 "손상되었습니다"라며 열리지 않습니다.
+
+  ```bash
+  xattr -cr /Applications/muzplayer.app                      # 인터넷에서 받은 표시 지우기
+  codesign --force --deep -s - /Applications/muzplayer.app   # M 칩 맥만: 이 맥에서 서명
+  ```
+
+  한 번 설치한 뒤의 새 버전은 앱의 설정 → 홈 화면에 추가 → **지금 업데이트**로 받습니다(앱 0.5.0부터). 이때는 위 명령이 필요 없습니다.
+
+자세한 사용법: 위키 [Windows 앱](https://github.com/zardkim/muzplayer/wiki/Windows-앱) · [macOS](https://github.com/zardkim/muzplayer/wiki/macOS)
 
 ## 문서
 
