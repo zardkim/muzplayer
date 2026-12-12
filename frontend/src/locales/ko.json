@@ -622,6 +622,12 @@
     "themes": "새 테마",
     "showing": "(최근 {n}개 표시)"
   },
+  "appUpdate": {
+    "title": "앱 새 버전 {v}",
+    "current": "지금 쓰는 버전: {v}",
+    "later": "나중에 (다음 버전까지 숨기기)",
+    "downloads": "다운로드 페이지 (GitHub)"
+  },
   "libSearch": {
     "title": "라이브러리 검색",
     "placeholder": "앨범, 아티스트, 곡, 장르, 폴더, 차트 (초성 가능)",

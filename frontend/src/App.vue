@@ -25,6 +25,7 @@ import { startNews } from './news'
 import NewsBell from './components/NewsBell.vue'
 import { SIDEBAR_MAX, SIDEBAR_MIN, useUi } from './stores/ui'
 import AccountMenu from './components/AccountMenu.vue'
+import AppUpdateNotice from './components/AppUpdateNotice.vue'
 import AppLogo from './components/AppLogo.vue'
 import BookPlayer from './components/BookPlayer.vue'
 import CoverArt from './components/CoverArt.vue'
@@ -442,6 +443,8 @@ const barHidden = computed(() => ui.barHidden && route.name !== 'playing')
       </template>
       <div class="flex-1" />
       <!-- the person: switch accounts, devices, settings, sign out -->
+      <!-- in the Windows / Mac app: a newer app, above the account -->
+      <AppUpdateNotice :collapsed="ui.sidebarCollapsed" />
       <AccountMenu variant="sidebar" :collapsed="ui.sidebarCollapsed" class="mt-1 flex-none" />
     </nav>
     <!-- the open sidebar's edge: drag to widen it (up to half again as wide) -->

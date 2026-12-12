@@ -7,6 +7,7 @@ import { appConfig } from '../config'
 import { errorMessage } from '../i18n'
 import { install, installPrompt, isAndroid, isIos, isStandalone, isWindows } from '../pwa'
 import { native } from '../native'
+import { appRelease, appUpdateAvailable, appUrl, isMacApp, loadAppRelease, updateApp, updateFailed, updating } from '../appUpdate'
 import { useAuth } from '../stores/auth'
 import { SKIPS, usePlayer } from '../stores/player'
 import { APP_ICONS, CACHE_SIZES, CROSSFADES, PREFETCH_COUNTS, useUi } from '../stores/ui'
@@ -107,37 +108,11 @@ const sections = computed(() => [
 ])
 const open = computed(() => sections.value.find((x) => x.key === props.section) ?? null)
 
-// add to home screen, on a PC: the Windows app's installer (its latest release); in the app, a newer one
-// (the Mac app: its zip for this Mac's chip)
-type Release = { url: string | null; size: number | null }
-const winApp = ref<{ page: string; version: string | null; url: string | null; size: number | null; mac?: Partial<Record<string, Release>> } | null>(null)
-const isMacApp = native?.platform === 'mac'
-onMounted(() => {
-  if (isWindows || isMacApp) api<NonNullable<typeof winApp.value>>('/apps/windows').then((r) => (winApp.value = r)).catch(() => {})
-})
-const newer = (a: string, b: string) => {
-  const x = a.split('.').map(Number), y = b.split('.').map(Number)
-  for (let i = 0; i < 3; i++) if ((x[i] || 0) !== (y[i] || 0)) return (x[i] || 0) > (y[i] || 0)
-  return false
-}
-/** What this app's update downloads: the installer, or the Mac zip for this chip. */
-const appUrl = computed(() => (isMacApp ? winApp.value?.mac?.[native?.arch ?? '']?.url : winApp.value?.url) ?? null)
-const winUpdate = computed(() => !!(native && winApp.value?.version && newer(winApp.value.version, native.version)))
-// in the app (0.3.0 and later): it downloads the installer itself, installs it and starts again;
-// an older app only gets the download link
-const updating = ref<number | null>(null)
-const updateError = ref('')
-async function updateApp() {
-  if (!native?.update || !appUrl.value) return
-  updateError.value = ''
-  updating.value = 0
-  native.onUpdateProgress?.((f) => (updating.value = f))
-  const r = await native.update(appUrl.value).catch(() => ({ ok: false, error: 'download' }))
-  if (!r.ok) {
-    updating.value = null
-    updateError.value = t('settings.windowsUpdateFailed')
-  }
-}
+// add to home screen, on a PC: the Windows app's installer (its latest release); in the app, a newer
+// one and its update (appUpdate.ts, shared with the sidebar's notice)
+const winApp = appRelease
+const winUpdate = appUpdateAvailable
+onMounted(loadAppRelease)
 // on a phone: the home screen icon (index.html takes it when the app is added)
 const phone = isIos || isAndroid
 const iconFile = (v: string) => (v === 'auto' || v === 'light' ? '/icon-180.png' : `/icon-${v}-180.png`)
@@ -326,7 +301,7 @@ const aboutLinks = [
               <p class="text-[13px] font-light text-muted">{{ t('settings.windowsUpdateHelp') }}</p>
             </template>
             <a v-else :href="appUrl || winApp!.page" :target="isMacApp ? '_blank' : undefined" rel="noopener" class="text-[14px] text-accent underline">{{ isMacApp ? t('settings.macReleases') : t('settings.windowsDownload') }}</a>
-            <p v-if="updateError" class="text-[13px] text-danger">{{ updateError }}</p>
+            <p v-if="updateFailed" class="text-[13px] text-danger">{{ t('settings.windowsUpdateFailed') }}</p>
           </div>
 
           <!-- a phone: which icon the home screen gets -->

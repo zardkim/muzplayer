@@ -622,6 +622,12 @@
     "themes": "New themes",
     "showing": "(latest {n} shown)"
   },
+  "appUpdate": {
+    "title": "App {v} is available",
+    "current": "You have {v}",
+    "later": "Later (hide until the next version)",
+    "downloads": "Download page (GitHub)"
+  },
   "libSearch": {
     "title": "Search library",
     "placeholder": "Albums, artists, songs, genres, folders, charts",
