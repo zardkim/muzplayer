@@ -5,7 +5,7 @@
 | | 하는 일 | 필요한 것 |
 |---|---|---|
 | [Dock에 추가](#1-safari-dock에-추가) | 브라우저 탭 대신 독 아이콘과 창 하나 | 없음 |
-| [Mac 앱](#2-mac-앱) | 창을 닫아도 재생, 메뉴 막대에 지금 곡, 전역 단축키, 미니 플레이어, 로그인 때 열기 | Node.js로 한 번 빌드 |
+| [Mac 앱](#2-mac-앱) | 창을 닫아도 재생, 메뉴 막대에 지금 곡, 전역 단축키, 미니 플레이어, 로그인 때 열기 | 릴리즈에서 받아 설치 |
 | [`muz` 명령](#3-muz-명령) | 아래 셋(단축어·SwiftBar·Raycast·Alfred)이 함께 쓰는 명령 | API 토큰 |
 | [단축어 · Siri](#4-단축어와-siri) | "Siri야, 뮤즈 틀어줘" | `muz` (Mac) / 없음 (아이폰) |
 | [SwiftBar](#5-swiftbar-메뉴-막대) | 메뉴 막대에 지금 곡과 재생 버튼 | `muz`, SwiftBar |
@@ -47,9 +47,29 @@ Windows 앱([[Windows 앱|Windows-앱]])과 같은 앱(`muzplayer-windows` 저�
 - **로그인할 때 열기:** 맥을 켜면 창 없이 메뉴 막대에만 떠 있습니다.
 - 미디어 키와 제어 센터의 "지금 재생 중"도 동작합니다.
 
-### 빌드와 설치
+### 설치
 
-맥에서 한 번 합니다. 인텔 맥(VM 포함)에서 빌드하면 인텔용, M 칩 맥에서 빌드하면 M 칩용이 나옵니다. M 칩용은 아직 실제 기기에서 확인하지 않았습니다.
+1. [muzplayer-windows 릴리즈](https://gitea.nurilab.pe.kr/nuricom/muzplayer-windows/releases)에서 맥에 맞는 zip을 받습니다.
+   - 인텔 맥과 VM: `muzplayer-<버전>-mac-x64.zip`
+   - M 칩 맥: `muzplayer-<버전>-mac-arm64.zip`
+   - 내 맥이 어느 쪽인지는 애플 메뉴 → 이 Mac에 관하여의 "칩"(Apple M…)이나 "프로세서"(Intel)로 확인합니다.
+2. zip을 풀고 `muzplayer.app`을 **응용 프로그램** 폴더로 옮깁니다.
+3. 터미널에서 한 번 실행합니다. 서명하지 않은 개인용 앱이라, 그냥 열면 "손상되었습니다"라며 막힙니다.
+
+   ```bash
+   xattr -cr /Applications/muzplayer.app                      # 인터넷에서 받은 표시 지우기
+   codesign --force --deep -s - /Applications/muzplayer.app   # M 칩 맥만: 이 맥에서 서명
+   ```
+
+4. 앱을 열고 서버 주소를 넣어 연결합니다.
+5. 이 맥에서 소리가 나게 하려면(Siri나 휴대폰에서 틀기) 앱 안의 **설정 → 외부 연동 → 이 기기에서 원격 재생 받기**를 켭니다.
+   - 앱은 창을 닫아도 연결을 유지합니다. 그래서 늘 켜 두는 "소리 내는 기기"로 알맞습니다.
+
+새 버전은 같은 방법으로 받아서 앱을 바꿔 넣고, 3을 다시 합니다. 설정과 로그인은 그대로 남습니다.
+
+### 직접 빌드 (선택)
+
+맥에서 빌드하면 서명까지 되어 3 없이 바로 열립니다.
 
 ```bash
 # Node.js가 없으면: https://nodejs.org 에서 LTS 설치(또는 brew install node)
@@ -59,17 +79,6 @@ npm ci
 npm start           # 바로 띄워 보기
 npm run dist:mac    # release/mac*/muzplayer.app 과 zip
 ```
-
-1. `release/mac/muzplayer.app`을 **응용 프로그램** 폴더로 옮깁니다. M 칩 맥이면 폴더 이름이 `mac-arm64`입니다.
-2. 그 맥에서 직접 빌드한 앱은 바로 열립니다.
-   - 다른 맥에서 빌드한 zip을 받아 쓰면 처음에 막힐 수 있습니다. 앱은 개인용이라 인증서 없이 서명했습니다.
-   - 그때는 시스템 설정 → 개인정보 보호 및 보안 → **그래도 열기**를 누릅니다.
-   - 또는 터미널에서 `xattr -dr com.apple.quarantine /Applications/muzplayer.app`을 실행합니다.
-3. 서버 주소를 넣고 연결합니다.
-4. 이 맥에서 소리가 나게 하려면(Siri나 휴대폰에서 틀기) 앱 안의 **설정 → 외부 연동 → 이 기기에서 원격 재생 받기**를 켭니다.
-   - 앱은 창을 닫아도 연결을 유지합니다. 그래서 늘 켜 두는 "소리 내는 기기"로 알맞습니다.
-
-새 버전은 `git pull` 후 `npm run dist:mac`을 다시 하고 앱을 바꿔 넣습니다.
 
 설정 파일: `~/Library/Application Support/muzplayer/settings.json`
 
