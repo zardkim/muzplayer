@@ -68,6 +68,12 @@ const more = (all: number | undefined, here: number) => (all && all > here ? t('
       <h2 class="text-[19px] font-bold">{{ t('news.albums') }} <span class="text-[14px] font-normal text-muted">{{ c.albums }} {{ more(c.albums, shown.albums.length) }}</span></h2>
       <AlbumGrid :albums="shown.albums" />
     </section>
+    <!-- albums whose tags changed (a new title or artist): their songs were already here -->
+    <section v-if="shown?.updated_albums?.length" class="flex flex-col gap-3">
+      <h2 class="text-[19px] font-bold">{{ t('news.updatedAlbums') }} <span class="text-[14px] font-normal text-muted">{{ c.updated }} {{ more(c.updated, shown.updated_albums.length) }}</span></h2>
+      <p class="-mt-1.5 text-[13px] font-light text-muted">{{ t('news.updatedHint') }}</p>
+      <AlbumGrid :albums="shown.updated_albums" />
+    </section>
     <section v-if="shown?.books.length" class="flex flex-col gap-3">
       <h2 class="text-[19px] font-bold">{{ t('news.books') }} <span class="text-[14px] font-normal text-muted">{{ c.books }} {{ more(c.books, shown.books.length) }}</span></h2>
       <BookGrid :books="shown.books" />

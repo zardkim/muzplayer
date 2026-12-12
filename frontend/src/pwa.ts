@@ -11,6 +11,8 @@ export const isStandalone =
   window.matchMedia('(display-mode: standalone)').matches || (navigator as { standalone?: boolean }).standalone === true
 export const isAndroid = /Android/.test(navigator.userAgent)
 export const isWindows = /Windows NT/.test(navigator.userAgent)
+/** A mouse or trackpad (a PC, a Mac): not a phone's or a tablet's finger. */
+export const finePointer = typeof matchMedia === 'function' && matchMedia('(hover: hover) and (pointer: fine)').matches
 export const isIos = /iPad|iPhone|iPod/.test(navigator.userAgent) || (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1)
 
 window.addEventListener('beforeinstallprompt', (e) => {

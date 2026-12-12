@@ -7,6 +7,7 @@ import { news } from '../news'
 import { useAuth } from '../stores/auth'
 import { usePlayer } from '../stores/player'
 import LanguageSwitch from './LanguageSwitch.vue'
+import ThemeSwitch from './ThemeSwitch.vue'
 
 // where it sits: the PC sidebar's foot (a row with the person's name) or the phone's tab bar (a tab);
 // the menu opens above it, laid over the page (the bars around it would cut it off)
@@ -81,6 +82,8 @@ onUnmounted(() => document.removeEventListener('click', close))
         <div class="font-semibold">{{ auth.user?.display_name }}</div>
         <div class="text-[13px] text-muted">{{ auth.user?.username }}</div>
         <LanguageSwitch compact class="mt-3" />
+        <!-- the PC (Windows, Mac): the colour theme right here too; the phone has it in Settings -->
+        <ThemeSwitch v-if="variant === 'sidebar'" compact class="mt-3" />
       </div>
       <RouterLink to="/news" class="flex items-center gap-3 px-4 py-3 hover:bg-surface" @click="open = false">
         <Bell :size="18" :stroke-width="1.4" /><span class="flex-1">{{ t('news.title') }}</span>

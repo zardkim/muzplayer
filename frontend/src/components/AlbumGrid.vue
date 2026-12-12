@@ -23,7 +23,7 @@ const shown = useProgressive(() => props.albums)
       <RouterLink :to="{ name: 'album', params: { id: a.id } }" class="flex min-w-0 flex-1 items-center gap-3.5">
         <CoverArt :album-id="a.id" :has-cover="a.has_cover" :version="a.cover_v" rounded="rounded-md" class="size-14 flex-none" />
         <span class="flex min-w-0 flex-1 flex-col">
-          <span class="flex min-w-0 items-center gap-1.5"><NewBadge :created="a.created_at" /><span class="truncate text-[16px]">{{ a.title || t('common.unknownAlbum') }}</span></span>
+          <span class="flex min-w-0 items-center gap-1.5"><NewBadge :created="a.created_at" :added="a.songs_added_at" /><span class="truncate text-[16px]">{{ a.title || t('common.unknownAlbum') }}</span></span>
           <span class="flex min-w-0 items-center gap-1.5 text-sm font-light text-muted">
             <AlbumBadges :kind="a.kind" :quality="a.quality" :format="a.format" />
             <span class="truncate">{{ a.artist || t('common.unknownArtist') }}</span>
@@ -56,7 +56,7 @@ const shown = useProgressive(() => props.albums)
       <RouterLink :to="{ name: 'album', params: { id: a.id } }" class="flex flex-col gap-2">
         <CoverArt :album-id="a.id" :has-cover="a.has_cover" :version="a.cover_v" />
         <span class="flex min-w-0 flex-col">
-          <span class="flex min-w-0 items-center gap-1.5"><NewBadge :created="a.created_at" /><span class="truncate text-base">{{ a.title || t('common.unknownAlbum') }}</span></span>
+          <span class="flex min-w-0 items-center gap-1.5"><NewBadge :created="a.created_at" :added="a.songs_added_at" /><span class="truncate text-base">{{ a.title || t('common.unknownAlbum') }}</span></span>
           <span class="flex min-w-0 items-center gap-1.5 text-sm font-light text-muted">
             <AlbumBadges :kind="a.kind" :quality="a.quality" :format="a.format" />
             <span class="truncate">{{ a.artist || t('common.unknownArtist') }}</span>

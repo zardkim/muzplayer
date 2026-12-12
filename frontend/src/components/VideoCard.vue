@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { onMounted, onUnmounted, ref } from 'vue'
+import { computed, onMounted, onUnmounted, ref } from 'vue'
 import { useI18n } from 'vue-i18n'
 import { AudioLines, ChevronDown, Disc3, EllipsisVertical, Heart, ImagePlus, Info, ListPlus, Music2, Pencil, PictureInPicture2, Play, Trash2, Unlink } from '@lucide/vue'
 import { api } from '../api'
@@ -11,18 +11,26 @@ import TintIcon from './TintIcon.vue'
 import CoverArt from './CoverArt.vue'
 import InlineVideo from './InlineVideo.vue'
 import { openPip } from '../pip'
+import { finePointer } from '../pwa'
 import VideoInfoSheet from './VideoInfoSheet.vue'
 import VideoThumb from './VideoThumb.vue'
 import YoutubeIcon from './YoutubeIcon.vue'
 
-// One music video in a grid: its picture plays it there (InlineVideo; ⤢ there: the large player). Under the title: like it, its kind (who added it,
+// One music video in a grid (or a row: `list`). Its picture or title plays it: on a PC (a mouse) in the
+// player that opens over the page (emit play); on a phone or a tablet right there (InlineVideo; ⤢ there:
+// the large player). Under the title: like it, its kind (who added it,
 // or an admin, may change it), put it in a video playlist. The ⋮ menu: a NAS file's title,
 // thumbnail (another scene) and song (picked from a search), and removing it.
-const props = defineProps<{ video: VideoListItem }>()
+const props = defineProps<{ video: VideoListItem; list?: boolean }>()
 const emit = defineEmits<{ play: []; changed: []; liked: [boolean]; extract: [] }>()
 const { t } = useI18n()
 const ui = useUi()
 const menu = ref(false)
+function open() {
+  if (finePointer) emit('play')
+  else ui.inlineVideo = props.video.id
+}
+const row = computed(() => !!props.list && ui.inlineVideo !== props.video.id)
 const infoOpen = ref(false) // its details (VideoInfoSheet)
 loadVideoKinds()
 const kindMenu = ref(false)
@@ -113,10 +121,11 @@ onUnmounted(() => document.removeEventListener('click', outside))
 </script>
 
 <template>
-  <div class="flex flex-col gap-2.5">
+  <!-- a row (list): the picture on the left, the rest beside it; playing here, the video takes the row's width -->
+  <div :class="row ? 'flex items-start gap-3 sm:gap-4' : 'flex flex-col gap-2.5'">
     <InlineVideo v-if="ui.inlineVideo === video.id" :video="video" @expand="(ui.inlineVideo = null), emit('play')" />
     <!-- content-visibility: off the screen its picture isn't drawn (a long page scrolls lighter on a phone) -->
-    <button v-else type="button" class="group relative aspect-video overflow-hidden rounded-xl bg-surface [content-visibility:auto]" :aria-label="`${t('videos.play')}: ${video.title}`" @click="ui.inlineVideo = video.id">
+    <button v-else type="button" class="group relative aspect-video overflow-hidden rounded-xl bg-surface [content-visibility:auto]" :class="row ? 'w-36 flex-none sm:w-56' : ''" :aria-label="`${t('videos.play')}: ${video.title}`" @click="open">
       <VideoThumb :video="video" :icon="40" />
       <span v-if="remaking" class="absolute inset-0 grid place-items-center bg-black/50 text-[13px] text-white">{{ t('videos.thumbMaking') }}</span>
       <span class="absolute inset-0 m-auto grid size-12 place-items-center rounded-full bg-black/55 text-white"><Play :size="20" fill="currentColor" /></span>
@@ -124,8 +133,9 @@ onUnmounted(() => document.removeEventListener('click', outside))
         <YoutubeIcon v-if="video.youtube_id" :size="15" /><template v-else>{{ t('videos.nas') }}</template>
       </span>
     </button>
+    <div :class="row ? 'flex min-w-0 flex-1 flex-col gap-2' : 'contents'">
     <div class="flex items-start gap-1">
-      <span class="line-clamp-2 min-w-0 flex-1 text-[15px] leading-snug">{{ video.title }}</span>
+      <button type="button" class="line-clamp-2 min-w-0 flex-1 text-left text-[15px] leading-snug hover:underline" @click="open">{{ video.title }}</button>
       <span class="relative -mr-2 -mt-1.5" data-video-menu>
         <button type="button" class="grid size-9 place-items-center text-muted hover:text-ink" :aria-label="t('common.moreActions')" :aria-expanded="menu" @click="toggleMenu">
           <EllipsisVertical :size="18" :stroke-width="1.4" />
@@ -207,6 +217,7 @@ onUnmounted(() => document.removeEventListener('click', outside))
       </span>
     </RouterLink>
     <span v-else-if="video.file_path" class="truncate text-[13px] text-muted">{{ video.file_path }}</span>
+    </div>
     <VideoInfoSheet v-if="infoOpen" :video="video" @close="infoOpen = false" />
   </div>
 </template>

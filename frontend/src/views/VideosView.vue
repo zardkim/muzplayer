@@ -6,7 +6,7 @@ import { api, query } from '../api'
 import { errorMessage } from '../i18n'
 import { useAuth } from '../stores/auth'
 import { useUi } from '../stores/ui'
-import { type VideoKind, type VideoListItem } from '../types'
+import { type VideoKind, type VideoListItem, type ViewMode } from '../types'
 import { kindKeys, kindName, kindStyle, loadVideoKinds } from '../videoKinds'
 import TintIcon from '../components/TintIcon.vue'
 import PageHeader from '../components/PageHeader.vue'
@@ -20,6 +20,7 @@ import YoutubeAddSheet from '../components/YoutubeAddSheet.vue'
 import VideoKindsSheet from '../components/VideoKindsSheet.vue'
 import YoutubeIcon from '../components/YoutubeIcon.vue'
 import VideoCard from '../components/VideoCard.vue'
+import ViewToggle from '../components/ViewToggle.vue'
 import LoadMore from '../components/LoadMore.vue'
 
 // Music videos: the YouTube videos added to songs and albums (album page, a song's menu) and the
@@ -121,6 +122,16 @@ function liked(v: VideoListItem, on: boolean) {
 // NAS files were added: the list follows
 watch(addingFiles, (open) => !open && load())
 
+// how they are shown (ViewToggle, kept per browser): rows, larger pictures, or the grid
+const view = computed(() => (ui.views.videos as ViewMode) || 'grid')
+const listClass = computed(() =>
+  view.value === 'list'
+    ? 'flex flex-col gap-4'
+    : view.value === 'cover'
+      ? 'grid grid-cols-1 gap-x-5 gap-y-7 sm:grid-cols-2 xl:grid-cols-3'
+      : 'grid grid-cols-1 gap-x-4 gap-y-6 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4',
+)
+
 // the page's videos in the order shown (by kind); a video plays with the others of its section
 const shown = computed(() => sections.value.flatMap((s) => s.items))
 function play(v: VideoListItem, list: VideoListItem[] = shown.value) {
@@ -171,6 +182,7 @@ function playAll(shuffle: boolean) {
         </button>
         <SelectPill v-model="kind" fill :label="t('videos.kind')" :icon="LayoutGrid" :options="[{ value: null, label: t('videos.all') }, ...kindKeys.map((k) => ({ value: k, label: kindName(k) }))]" />
         <SelectPill v-model="sort" fill :label="t('videos.sort')" :icon="ArrowDownUp" :options="SORTS.map((s) => ({ value: s, label: t(`videos.sorts.${s}`) }))" />
+        <ViewToggle page="videos" fallback="grid" />
       </div>
     </div>
 
@@ -195,9 +207,9 @@ function playAll(shuffle: boolean) {
     <!-- every kind: the videos added last first -->
     <section v-if="showRecent" class="flex flex-col gap-3">
       <h2 class="flex items-center gap-2.5 text-[19px] font-bold"><TintIcon :icon="Sparkles" tint="#ffb224" :box="32" :size="18" />{{ t('videos.recentUpdated') }}</h2>
-      <ul class="grid grid-cols-1 gap-x-4 gap-y-6 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4">
+      <ul :class="listClass">
         <li v-for="v in recent" :key="v.id">
-          <VideoCard :video="v" @play="play(v, recent)" @changed="load()" @liked="(on) => liked(v, on)" @extract="extracting = v" />
+          <VideoCard :video="v" :list="view === 'list'" @play="play(v, recent)" @changed="load()" @liked="(on) => liked(v, on)" @extract="extracting = v" />
         </li>
       </ul>
     </section>
@@ -212,9 +224,9 @@ function playAll(shuffle: boolean) {
           {{ t('videos.seeAll') }}<ChevronRight :size="16" :stroke-width="1.6" />
         </button>
       </div>
-      <ul class="grid grid-cols-1 gap-x-4 gap-y-6 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4">
+      <ul :class="listClass">
         <li v-for="v in s.items" :key="v.id">
-          <VideoCard :video="v" @play="play(v, s.items)" @changed="load()" @liked="(on) => liked(v, on)" @extract="extracting = v" />
+          <VideoCard :video="v" :list="view === 'list'" @play="play(v, s.items)" @changed="load()" @liked="(on) => liked(v, on)" @extract="extracting = v" />
         </li>
       </ul>
     </section>

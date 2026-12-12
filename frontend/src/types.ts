@@ -46,6 +46,7 @@ export interface Album {
   cover_v: number
   track_count: number
   created_at?: string // added (the NEW badge)
+  songs_added_at?: string | null // its first song arrived (earlier than the album: its tags changed — UPDATED)
 }
 
 export interface AlbumDetail extends Album {

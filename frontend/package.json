@@ -2,7 +2,7 @@
   "name": "muzplayer-frontend",
   "private": true,
   "license": "GPL-3.0-or-later",
-  "version": "0.84.1",
+  "version": "0.85.0",
   "type": "module",
   "scripts": {
     "dev": "vite",

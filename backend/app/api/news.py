@@ -2,7 +2,11 @@
 looked (the bell in the app). Counted from when they were added (created_at), per person
 (User.news_seen_at), so every device of theirs agrees. The first look starts from then: a new
 account, or this update, doesn't greet anyone with the whole library. The news page itself asks for
-a span instead (`days`: the last week unless they pick another), the bell's count stays the new."""
+a span instead (`days`: the last week unless they pick another), the bell's count stays the new.
+
+An album made in the span whose songs were already there is not a new album: its tags changed (a
+new title or album artist makes a new album row, the songs keep theirs, created_at included). It
+is listed apart, as updated."""
 
 from datetime import datetime, timedelta
 
@@ -13,7 +17,7 @@ from sqlalchemy.orm import Session
 
 from ..config import settings
 from ..db import get_db
-from ..models import Album, Book, Chart, User, Video
+from ..models import Album, Book, Chart, Track, User, Video
 from ..security import current_user, now
 from .books import book_out, with_progress
 from .collections import chart_count, cover_albums, item_out, load_banners
@@ -39,13 +43,17 @@ def news(
         user.news_seen_at = until
         db.commit()
     if since is None:
-        return {"since": until, "until": until, "total": 0, "counts": {}, "albums": [], "books": [], "videos": [], "charts": []}
+        return {"since": until, "until": until, "total": 0, "counts": {}, "albums": [], "updated_albums": [], "books": [], "videos": [], "charts": []}
 
     def counted(stmt):
         return db.scalar(select(func.count()).select_from(stmt.subquery())) or 0
 
-    albums_q = album_list_query([not_chart(), Album.created_at > since])
+    # new: its songs arrived in the span too; updated: they were there before (its tags changed)
+    made = album_list_query([not_chart(), Album.created_at > since])
+    albums_q = made.having(func.min(Track.created_at) > since)
+    updated_q = made.having(func.min(Track.created_at) <= since)
     albums = db.execute(albums_q.order_by(Album.created_at.desc()).limit(SHOWN)).all()
+    updated = db.execute(updated_q.order_by(Album.created_at.desc()).limit(SHOWN)).all()
 
     books, n_books = [], 0
     if settings.audiobook_dir is not None:
@@ -66,6 +74,7 @@ def news(
 
     counts = {
         "albums": counted(albums_q),
+        "updated": counted(updated_q),
         "books": n_books,
         "videos": n_videos,
         "charts": n_kinds.get("chart", 0),
@@ -77,6 +86,7 @@ def news(
         "total": sum(counts.values()),
         "counts": counts,
         "albums": [album_out(r) for r in albums],
+        "updated_albums": [album_out(r) for r in updated],
         "books": books,
         "videos": videos,
         "charts": [item_out(c, n, covers, banners) for c, n in charts],

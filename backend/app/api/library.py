@@ -266,7 +266,8 @@ def album_list_query(conds) -> Select:
     artist = shown_name(AlbumArtist)
     return (
         # its songs' format: the same for all (shown on the album when it is not lossless), or none
-        select(Album, artist, count.label("track_count"), func.min(Track.format), func.max(Track.format))
+        # and when its first song arrived: an album made later from songs already here had its tags changed
+        select(Album, artist, count.label("track_count"), func.min(Track.format), func.max(Track.format), func.min(Track.created_at))
         .join(Track, and_(Track.album_id == Album.id, present_tracks()))
         .outerjoin(AlbumArtist, AlbumArtist.id == Album.album_artist_id)
         .where(*conds)
@@ -275,7 +276,7 @@ def album_list_query(conds) -> Select:
 
 
 def album_out(row) -> dict:
-    album, artist_name, track_count, fmt_lo, fmt_hi = row
+    album, artist_name, track_count, fmt_lo, fmt_hi, songs_added = row
     return {
         "id": album.id,
         "title": album.title,
@@ -290,6 +291,7 @@ def album_out(row) -> dict:
         "cover_v": album.cover_version if album.cover_path else 0,
         "track_count": track_count,
         "created_at": album.created_at,  # (the NEW badge)
+        "songs_added_at": songs_added,  # its songs came before the album: UPDATED, not NEW
     }
 
 

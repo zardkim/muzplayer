@@ -614,6 +614,8 @@
     "span_30": "1 month",
     "span_90": "3 months",
     "albums": "New albums",
+    "updatedAlbums": "Updated albums",
+    "updatedHint": "Albums whose tags changed (title, artist…). Their songs were already here.",
     "books": "New audiobooks",
     "videos": "New videos",
     "charts": "New charts",

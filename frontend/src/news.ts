@@ -10,8 +10,9 @@ export interface News {
   since: string
   until: string
   total: number
-  counts: Partial<Record<'albums' | 'books' | 'videos' | 'charts' | 'themes', number>>
+  counts: Partial<Record<'albums' | 'updated' | 'books' | 'videos' | 'charts' | 'themes', number>>
   albums: Album[]
+  updated_albums?: Album[] // made in the span from songs already there: their tags changed
   books: Book[]
   videos: VideoListItem[]
   charts: Chart[]
