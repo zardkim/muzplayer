@@ -55,6 +55,84 @@
 		</dict>
 		<dict>
 			<key>WFWorkflowActionIdentifier</key>
+			<string>is.workflow.actions.text.replace</string>
+			<key>WFWorkflowActionParameters</key>
+			<dict>
+				<key>UUID</key>
+				<string>8E91BFA1-0448-582F-9DFD-C8918851B497</string>
+				<key>WFInput</key>
+				<dict>
+					<key>Value</key>
+					<dict>
+						<key>attachmentsByRange</key>
+						<dict>
+							<key>{0, 1}</key>
+							<dict>
+								<key>OutputName</key>
+								<string>서버 주소</string>
+								<key>OutputUUID</key>
+								<string>497C20C7-25C8-51B7-8E33-E2065995424E</string>
+								<key>Type</key>
+								<string>ActionOutput</string>
+							</dict>
+						</dict>
+						<key>string</key>
+						<string>￼</string>
+					</dict>
+					<key>WFSerializationType</key>
+					<string>WFTextTokenString</string>
+				</dict>
+				<key>WFReplaceTextCaseSensitive</key>
+				<false/>
+				<key>WFReplaceTextFind</key>
+				<string>\s+|(/api(/v1)?)?/*$</string>
+				<key>WFReplaceTextRegularExpression</key>
+				<true/>
+				<key>WFReplaceTextReplace</key>
+				<string></string>
+			</dict>
+		</dict>
+		<dict>
+			<key>WFWorkflowActionIdentifier</key>
+			<string>is.workflow.actions.text.replace</string>
+			<key>WFWorkflowActionParameters</key>
+			<dict>
+				<key>UUID</key>
+				<string>DF4D5E26-823A-5DC4-8D88-1BA9BC04DEA6</string>
+				<key>WFInput</key>
+				<dict>
+					<key>Value</key>
+					<dict>
+						<key>attachmentsByRange</key>
+						<dict>
+							<key>{0, 1}</key>
+							<dict>
+								<key>OutputName</key>
+								<string>Updated Text</string>
+								<key>OutputUUID</key>
+								<string>8E91BFA1-0448-582F-9DFD-C8918851B497</string>
+								<key>Type</key>
+								<string>ActionOutput</string>
+							</dict>
+						</dict>
+						<key>string</key>
+						<string>￼</string>
+					</dict>
+					<key>WFSerializationType</key>
+					<string>WFTextTokenString</string>
+				</dict>
+				<key>WFReplaceTextCaseSensitive</key>
+				<false/>
+				<key>WFReplaceTextFind</key>
+				<string>^(?!https?://)</string>
+				<key>WFReplaceTextRegularExpression</key>
+				<true/>
+				<key>WFReplaceTextReplace</key>
+				<string>https://</string>
+			</dict>
+		</dict>
+		<dict>
+			<key>WFWorkflowActionIdentifier</key>
 			<string>is.workflow.actions.downloadurl</string>
 			<key>WFWorkflowActionParameters</key>
 			<dict>
@@ -217,9 +295,9 @@
 							<key>{0, 1}</key>
 							<dict>
 								<key>OutputName</key>
-								<string>서버 주소</string>
+								<string>Updated Text</string>
 								<key>OutputUUID</key>
-								<string>497C20C7-25C8-51B7-8E33-E2065995424E</string>
+								<string>DF4D5E26-823A-5DC4-8D88-1BA9BC04DEA6</string>
 								<key>Type</key>
 								<string>ActionOutput</string>
 							</dict>
@@ -324,8 +402,20 @@
 				<dict>
 					<key>Value</key>
 					<dict>
+						<key>attachmentsByRange</key>
+						<dict>
+							<key>{60, 1}</key>
+							<dict>
+								<key>OutputName</key>
+								<string>Contents of URL</string>
+								<key>OutputUUID</key>
+								<string>0758F813-A711-59D8-8EFD-191640F838D8</string>
+								<key>Type</key>
+								<string>ActionOutput</string>
+							</dict>
+						</dict>
 						<key>string</key>
-						<string>muzplayer 서버에 연결하지 못했습니다. 단축어의 서버 주소와 API 토큰을 확인하세요.</string>
+						<string>muzplayer 서버에 연결하지 못했습니다. 단축어의 서버 주소와 API 토큰을 확인하세요. 서버 응답: ￼</string>
 					</dict>
 					<key>WFSerializationType</key>
 					<string>WFTextTokenString</string>

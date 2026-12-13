@@ -16,6 +16,7 @@ from pathlib import Path
 HERE = Path(__file__).resolve().parent
 OUT = HERE / "unsigned"
 OBJ = "￼"  # where a variable sits in a text
+FAILED = "muzplayer 서버에 연결하지 못했습니다. 단축어의 서버 주소와 API 토큰을 확인하세요. 서버 응답: "
 
 # name (= what you say to Siri), command, asks what to play
 SHORTCUTS = [
@@ -56,14 +57,32 @@ def action(ident: str, **params) -> dict:
     return {"WFWorkflowActionIdentifier": f"is.workflow.actions.{ident}", "WFWorkflowActionParameters": params}
 
 
+def replace(action_uuid: str, source: dict, find: str, to: str) -> dict:
+    """Replace Text with a regular expression, on another action's output."""
+    return action(
+        "text.replace",
+        UUID=action_uuid,
+        WFInput=text(OBJ, {0: source}),
+        WFReplaceTextFind=find,
+        WFReplaceTextReplace=to,
+        WFReplaceTextRegularExpression=True,
+        WFReplaceTextCaseSensitive=False,
+    )
+
+
 def shortcut(name: str, command: str, ask: bool) -> dict:
     server, token, device, got, value, branch = (uid(name, p) for p in ("server", "token", "device", "got", "value", "branch"))
+    tidy, base = uid(name, "tidy"), uid(name, "base")
     actions = [
         action("comment", WFCommentActionText=f"muzplayer · {name}\n설치할 때 물어본 서버 주소·토큰·기기를 바꾸려면 아래 세 텍스트를 고칩니다."),
         # 1-3: answered when the shortcut is added (WFWorkflowImportQuestions below)
         action("gettext", UUID=server, CustomOutputName="서버 주소", WFTextActionText="https://music.example.com"),
         action("gettext", UUID=token, CustomOutputName="API 토큰", WFTextActionText="muz_"),
         action("gettext", UUID=device, CustomOutputName="기기 이름", WFTextActionText=""),
+        # the address as people type it: spaces, a slash or /api/v1 at the end, no https://
+        # ("https://x/" would call //api/v1/... and get 405, "https://x/api/v1" a 404)
+        replace(tidy, output(server, "서버 주소"), r"\s+|(/api(/v1)?)?/*$", ""),
+        replace(base, output(tidy, "Updated Text"), r"^(?!https?://)", "https://"),
     ]
     body = [
         field("command", text(command)),
@@ -78,7 +97,7 @@ def shortcut(name: str, command: str, ask: bool) -> dict:
         action(
             "downloadurl",
             UUID=got,
-            WFURL=text(f"{OBJ}/api/v1/remote/siri", {0: output(server, "서버 주소")}),
+            WFURL=text(f"{OBJ}/api/v1/remote/siri", {0: output(base, "Updated Text")}),
             WFHTTPMethod="POST",
             WFHTTPBodyType="JSON",
             ShowHeaders=True,
@@ -96,7 +115,8 @@ def shortcut(name: str, command: str, ask: bool) -> dict:
         ),
         action("showresult", Text=text(OBJ, {0: output(value, "Dictionary Value")})),
         action("conditional", GroupingIdentifier=branch, WFControlFlowMode=1),
-        action("showresult", Text=text("muzplayer 서버에 연결하지 못했습니다. 단축어의 서버 주소와 API 토큰을 확인하세요.")),
+        # what the server said (not_authenticated: the token; not_found: the address or a server before 0.85.9)
+        action("showresult", Text=text(FAILED + OBJ, {len(FAILED): output(got, "Contents of URL")})),
         action("conditional", GroupingIdentifier=branch, WFControlFlowMode=2),
     ]
     return {
