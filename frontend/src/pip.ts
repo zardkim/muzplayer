@@ -1,3 +1,4 @@
+import { bindFileVolume } from './videoVolume'
 import { usePlayer } from './stores/player'
 import { useUi } from './stores/ui'
 import type { VideoListItem } from './types'
@@ -50,6 +51,7 @@ function fill(w: Window, video: VideoListItem, start: number) {
     v.controls = true
     v.autoplay = true
     v.playsInline = true
+    bindFileVolume(v)
     if (start > 0) v.addEventListener('loadedmetadata', () => (v.currentTime = start), { once: true })
     el = v
   }

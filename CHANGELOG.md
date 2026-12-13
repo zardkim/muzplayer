@@ -2,6 +2,10 @@
 
 muzplayer의 버전별 변경 사항입니다(개발 계획서 `music_player_plan.md`의 변경 이력에서 만듦).
 
+## 0.86.0 — 2026-12-13
+
+뮤직영상 볼륨을 하나로 저장(`videoVolume.ts`, localStorage `muz_video_volume`): NAS 파일 `<video>`는 volumechange로, YouTube는 1초마다 getVolume/isMuted로 저장하고 시작할 때 적용(영상 창·카드 재생·PiP의 파일; 터치 기기는 볼륨만 지정, 저장 안 함). 비슷한 아티스트: 곡·앨범에 연결 안 된 영상은 제목(`video_titles.split`)·폴더·제목 속 이름(별명 포함)으로 아티스트를 찾고, 기준 장르는 그 아티스트의 많이 쓰는 장르 5개, 점수는 공유 장르(아티스트 적은 장르일수록 큼)÷√(그 아티스트의 장르 수), 가까운 20명 중 무작위 가중 10명. 브라우저가 못 내는 영상 소리(AC-3·E-AC-3·DTS·TrueHD·MP2)는 화면 복사 + 스테레오 AAC 조각 MP4로 변환해 보냄(`transcode.respond_video`, 처음엔 쓰는 대로 스트리밍·이동 불가, 끝나면 캐시 파일로 Range), ffmpeg에 해당 디코더·파서 추가. Siri 단축어: 서버 주소 정리(공백·끝의 `/`·`/api/v1` 제거, `https://` 보충), 실패 시 서버 응답 표시
+
 ## 0.85.9 — 2026-12-13
 
 Siri 단축어용 `POST /remote/siri`(`{command: play·pause·toggle·next·prev·now, q?, device?(이름 또는 id), lang?}` → 항상 200 `{ok, say}`: 결과·실패 이유를 말할 문장으로, 토큰은 control 권한). 단축어 5개(`clients/shortcuts`: `make.py`가 서명 안 한 plist 생성, 추가할 때 서버 주소·토큰·기기 이름을 물음, Mac의 `sign.sh`로 서명), README·위키 안내. Windows·Mac 앱은 원격 재생 받기가 기본으로 켜지고 기기 이름이 "Mac 앱"/"Windows 앱"

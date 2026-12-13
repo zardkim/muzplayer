@@ -41,6 +41,7 @@ UNPLAYABLE = {"wma", "ape"}
 SLOTS = 2
 ABANDON_AFTER = 3.0  # seconds without anyone reading before an unfinished conversion is stopped
 CACHE_HEADERS = {"Cache-Control": "private, max-age=3600"}
+VIDEO_WAIT = 1800  # a long concert video takes a while (the picture is only copied)
 
 
 @functools.cache
@@ -212,7 +213,7 @@ def _run(job: Job, args: list[str]):
 
 def _evict():
     files = []
-    for p in _cache_dir().glob("*.mp3"):
+    for p in (*_cache_dir().glob("*.mp3"), *_cache_dir().glob("*.mp4")):
         try:
             st = p.stat()
         except OSError:
@@ -259,35 +260,53 @@ async def _follow(job: Job) -> AsyncIterator[bytes]:
         _leave(job)
 
 
-def respond(src: str, ident: str, kbps: int, gain: float, follow: bool):
-    """The converted song. `ident` names the source file as it is now (track id, size, mtime).
-    follow: while it is being converted, send it as it is written instead of waiting for it."""
-    dest = _cache_dir() / f"{ident}-{kbps}k{gain:+.1f}.mp3"
+def _respond(dest: Path, args: list[str], media: str, follow: bool):
+    """`dest` from the cache, or made by ffmpeg with `args` (its output: the job's part file).
+    follow: while it is being made, send it as it is written instead of waiting for it."""
     if dest.is_file():
         try:
             os.utime(dest)  # recently played: kept longer
         except OSError:
             pass
-        return FileResponse(dest, media_type="audio/mpeg", headers=CACHE_HEADERS)
+        return FileResponse(dest, media_type=media, headers=CACHE_HEADERS)
     with _lock:
         job = _jobs.get(dest.name)
         if job is None:
             job = _jobs[dest.name] = Job(dest)
-            args = [
-                ffmpeg(), "-hide_banner", "-loglevel", "error", "-nostdin", "-i", src,
-                "-map", "0:a:0", "-map_metadata", "-1", "-ac", "2",
-                *(["-af", f"volume={gain}dB"] if gain else []),
-                "-c:a", "libmp3lame", "-b:a", f"{kbps}k", "-write_xing", "0", "-id3v2_version", "0",
-                "-f", "mp3", "-y", str(job.part),
-            ]
-            threading.Thread(target=_run, args=(job, args), daemon=True).start()
+            threading.Thread(target=_run, args=(job, [*args, str(job.part)]), daemon=True).start()
         _join(job)
     if follow:  # length unknown, so not kept by the browser
-        return StreamingResponse(_follow(job), media_type="audio/mpeg", headers={"Cache-Control": "no-store"})
+        return StreamingResponse(_follow(job), media_type=media, headers={"Cache-Control": "no-store"})
     try:
-        job.done.wait(timeout=600)
+        job.done.wait(timeout=VIDEO_WAIT if media.startswith("video/") else 600)
     finally:
         _leave(job)
     if job.ok and dest.is_file():
-        return FileResponse(dest, media_type="audio/mpeg", headers=CACHE_HEADERS)
+        return FileResponse(dest, media_type=media, headers=CACHE_HEADERS)
     return None
+
+
+def respond(src: str, ident: str, kbps: int, gain: float, follow: bool):
+    """The converted song. `ident` names the source file as it is now (track id, size, mtime)."""
+    args = [
+        ffmpeg(), "-hide_banner", "-loglevel", "error", "-nostdin", "-i", src,
+        "-map", "0:a:0", "-map_metadata", "-1", "-ac", "2",
+        *(["-af", f"volume={gain}dB"] if gain else []),
+        "-c:a", "libmp3lame", "-b:a", f"{kbps}k", "-write_xing", "0", "-id3v2_version", "0",
+        "-f", "mp3", "-y",
+    ]
+    return _respond(_cache_dir() / f"{ident}-{kbps}k{gain:+.1f}.mp3", args, "audio/mpeg", follow)
+
+
+def respond_video(src: str, ident: str, hevc: bool, follow: bool):
+    """A music video whose sound browsers don't play (AC-3, E-AC-3, DTS…): the picture as it is,
+    the sound made stereo AAC, in MP4. Fragmented, so it plays while being written; the finished
+    file is kept and sought in like any other. `ident` names the source file as it is now."""
+    args = [
+        ffmpeg(), "-hide_banner", "-loglevel", "error", "-nostdin", "-i", src,
+        "-map", "0:v:0", "-map", "0:a:0", "-map_metadata", "-1", "-sn", "-dn",
+        "-c:v", "copy", *(["-tag:v", "hvc1"] if hevc else []),  # hvc1: Safari plays HEVC in MP4 only so tagged
+        "-c:a", "aac", "-b:a", "192k", "-ac", "2",
+        "-movflags", "frag_keyframe+empty_moov+default_base_moof", "-f", "mp4", "-y",
+    ]
+    return _respond(_cache_dir() / f"{ident}.mp4", args, "video/mp4", follow)

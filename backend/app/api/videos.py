@@ -2,7 +2,9 @@
 Admins add, change and remove them; everyone watches them, likes them and puts them in their own
 video playlists."""
 
+import math
 import os
+import random
 import re
 import subprocess
 import unicodedata
@@ -10,7 +12,7 @@ from datetime import UTC, datetime
 from pathlib import Path
 from typing import Annotated, Literal
 
-from fastapi import APIRouter, Depends, Query
+from fastapi import APIRouter, Depends, Query, Request
 from fastapi.responses import FileResponse
 from pydantic import BaseModel, Field, StringConstraints, model_validator
 from sqlalchemy import case, delete, exists, func, literal, or_, select, update
@@ -186,11 +188,41 @@ def videos_overview(
 
 # ---- what is like a video (the video player, under it) ----
 _TrackOfVideo = aliased(Track)
+SEED_GENRES = 5  # an artist's genres a video is like: its most usual ones
+ARTISTS_POOL = 20  # the closest artists the ten similar ones are picked from
 _AlbumOfVideo = aliased(Album)
 
 
+def _names(artist: Artist) -> list[str]:
+    return [artist.name, *(a["name"] for a in artist.aliases or [] if not a.get("hidden")), *([artist.display_name] if artist.display_name else [])]
+
+
+def _artist_of(db: Session, video: Video) -> int | None:
+    """The library artist a video not tagged with a song or album is of, from its title ("아이유 -
+    라일락", "[MV] 아이유(IU) - 팔레트") or else its folder (에스파/Black Mamba.mp4): its name or one of
+    its other names; in the title anywhere as a last resort (the longest name found)."""
+    from .library import present_tracks
+
+    folded = lambda s: unicodedata.normalize("NFC", s).casefold().strip()  # noqa: E731
+    by_name: dict[str, int] = {}
+    for artist in db.scalars(select(Artist).where(exists().where(Track.artist_id == Artist.id, present_tracks()))):
+        for n in _names(artist):
+            if len(folded(n)) >= 2:
+                by_name.setdefault(folded(n), artist.id)
+    singer, _ = video_titles.split(video.title, video.channel or "")
+    folders = list(reversed(Path(video.file_path).parent.parts)) if video.file_path else []
+    for name in [*video_titles.singer_names(singer), *folders]:
+        if (found := by_name.get(folded(name))) is not None:
+            return found
+    title = folded(video.title)
+    hits = [n for n in by_name if n in title and re.search(rf"(?<![0-9a-z]){re.escape(n)}(?![0-9a-z])", title)]
+    return by_name[max(hits, key=len)] if hits else None
+
+
 def _seed(db: Session, video: Video) -> tuple[int | None, list[int]]:
-    """(artist id, genre ids) of the song or album a video belongs to."""
+    """(artist id, genre ids) of the song or album a video belongs to, or of the artist its title or
+    folder names; the genres are the artist's most usual ones (with the song's or album's own)."""
+    genres: list[int] = []
     if video.track_id is not None:
         track = db.get(Track, video.track_id)
         artist_id = track.artist_id if track else None
@@ -202,7 +234,13 @@ def _seed(db: Session, video: Video) -> tuple[int | None, list[int]]:
             select(TrackGenre.genre_id).join(Track, Track.id == TrackGenre.track_id).where(Track.album_id == video.album_id).distinct()
         ))
     else:
-        return None, []
+        artist_id = _artist_of(db, video)
+    if artist_id is not None:
+        usual = db.scalars(
+            select(TrackGenre.genre_id).join(Track, Track.id == TrackGenre.track_id).where(Track.artist_id == artist_id)
+            .group_by(TrackGenre.genre_id).order_by(func.count().desc()).limit(SEED_GENRES)
+        )
+        genres = list(dict.fromkeys([*genres, *usual]))
     return artist_id, genres
 
 
@@ -242,18 +280,33 @@ def related(video_id: int, user: User = Depends(current_user), db: Session = Dep
 
     artists = []
     if genres:
-        shared = func.count(func.distinct(TrackGenre.genre_id))
-        found = db.execute(
-            select(Artist, shared.label("n"))
-            .join(Track, Track.artist_id == Artist.id)
-            .join(TrackGenre, TrackGenre.track_id == Track.id)
-            .where(TrackGenre.genre_id.in_(genres), present_tracks(), Track.chart_id.is_(None),
-                   *( [Artist.id != artist_id] if artist_id is not None else []))
-            .group_by(Artist.id)
-            .order_by(shared.desc(), func.count(Track.id).desc())
-            .limit(10)
+        # artists sharing the most of these genres, a genre few artists have counting more than one
+        # most have, and an artist of many genres counting less (else the biggest names of a broad
+        # genre came up for every video); of the closest few, a different ten each time
+        in_genre = dict(db.execute(
+            select(TrackGenre.genre_id, func.count(func.distinct(Track.artist_id)))
+            .join(Track, Track.id == TrackGenre.track_id).where(TrackGenre.genre_id.in_(genres), present_tracks())
+            .group_by(TrackGenre.genre_id)
+        ).all())
+        pairs = db.execute(
+            select(Track.artist_id, TrackGenre.genre_id).join(TrackGenre, TrackGenre.track_id == Track.id)
+            .where(present_tracks(), Track.chart_id.is_(None), *([Track.artist_id != artist_id] if artist_id is not None else []))
+            .where(Track.artist_id.in_(
+                select(Track.artist_id).join(TrackGenre, TrackGenre.track_id == Track.id).where(TrackGenre.genre_id.in_(genres))
+            ))
+            .distinct()
         ).all()
-        artists = [{"id": a.id, "name": a.name, "image_v": image_v(a)} for a, _ in found]
+        own: dict[int, set[int]] = {}
+        for a, g in pairs:
+            own.setdefault(a, set()).add(g)
+        score = {
+            a: sum(1 / math.log2(1 + in_genre.get(g, 1)) for g in gs if g in in_genre) / math.sqrt(len(gs))
+            for a, gs in own.items()
+        }
+        close = sorted(score, key=score.get, reverse=True)[:ARTISTS_POOL]
+        picked = sorted(close, key=lambda a: score[a] * random.uniform(0.6, 1.4), reverse=True)[:10]
+        found = {a.id: a for a in db.scalars(select(Artist).where(Artist.id.in_(picked or [-1])))}
+        artists = [{"id": a, "name": found[a].name, "image_v": image_v(found[a])} for a in picked if a in found]
     # untagged genres (or few artists in them): the artists of the similar videos fill in
     if len(artists) < 10 and ids:
         have = {a["id"] for a in artists} | ({artist_id} if artist_id is not None else set())
@@ -853,13 +906,43 @@ def video_info(video_id: int, user: User = Depends(current_user), db: Session = 
     return out
 
 
+# a video's sound browsers play (Chrome and the apps play none of AC-3, E-AC-3, DTS, TrueHD, MP2)
+PLAYABLE_AUDIO = {"aac", "mp3", "opus", "vorbis", "flac"}
+_audio_of: dict[str, tuple[str | None, str | None]] = {}  # file as it is now -> (audio codec, video codec)
+
+
+def _codecs(path: Path, ident: str) -> tuple[str | None, str | None]:
+    """(first audio codec, first video codec) of a file, read once while it stays the same."""
+    if ident not in _audio_of:
+        streams = _probe(path).get("streams") or []
+        first = lambda kind: next((s["codec"] for s in streams if s["type"] == kind), None)  # noqa: E731
+        if len(_audio_of) > 2000:
+            _audio_of.clear()
+        _audio_of[ident] = (first("audio"), first("video"))
+    return _audio_of[ident]
+
+
 @router.get("/videos/{video_id}/file")
-def video_file(video_id: int, _: User = Depends(current_user), db: Session = Depends(get_db, scope="function")):
-    """The file itself, for <video> (seeking uses Range requests)."""
+def video_file(video_id: int, request: Request, _: User = Depends(current_user), db: Session = Depends(get_db, scope="function")):
+    """The file itself, for <video> (seeking uses Range requests). One whose sound browsers don't
+    play goes with its sound made AAC (transcode.respond_video): from the start while it is being
+    made, so it plays at once (not sought in until it is done); a later position waits for it."""
+    from .. import transcode
+
     video = db.get(Video, video_id)
     path = _inside(video.file_path) if video is not None and video.file_path else None
     if path is None:
         raise api_error(404, "not_found")
+    if transcode.available():
+        st = path.stat()
+        ident = f"v{video_id}-{st.st_size}-{int(st.st_mtime)}"
+        audio, picture = _codecs(path, ident)
+        if audio is not None and audio not in PLAYABLE_AUDIO:
+            rng = request.headers.get("range", "")
+            follow = not rng or bool(re.fullmatch(r"bytes=0-", rng.strip()))
+            res = transcode.respond_video(str(path), ident, picture == "hevc", follow)
+            if res is not None:
+                return res
     return FileResponse(path, media_type=VIDEO_TYPES.get(path.suffix.lower(), "application/octet-stream"))
 
 

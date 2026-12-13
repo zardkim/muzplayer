@@ -3,6 +3,7 @@ import { useI18n } from 'vue-i18n'
 import { Maximize2, X } from '@lucide/vue'
 import { youtubeEmbed } from '../pip'
 import { useUi } from '../stores/ui'
+import { bindFileVolume } from '../videoVolume'
 
 // The floating picture-in-picture player (ui.pip; pip.ts, where the browser has no PiP window): a
 // small video in the corner, above the player bar, staying while pages change. ⤢: the large player.
@@ -38,6 +39,7 @@ function expand() {
         autoplay
         playsinline
         class="absolute inset-0 h-full w-full"
+        @loadstart="bindFileVolume($event.target as HTMLVideoElement)"
         @ended="ui.pip = null"
       />
       <div class="absolute right-1.5 top-1.5 flex gap-1">

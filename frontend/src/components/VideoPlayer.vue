@@ -10,6 +10,7 @@ import type { VideoListItem } from '../types'
 import { kindName, loadVideoKinds } from '../videoKinds'
 import { finePointer } from '../pwa'
 import { youtubeApi, type YTPlayer } from '../youtube'
+import { bindFileVolume, bindYoutubeVolume } from '../videoVolume'
 import BaseModal from './BaseModal.vue'
 import PlayerIcons from './PlayerIcons.vue'
 import ArtistPhoto from './ArtistPhoto.vue'
@@ -64,6 +65,7 @@ function next() {
   if (repeat.value && current.value === before) replay() // the only video, again
 }
 const fileEl = ref<HTMLVideoElement | null>(null)
+watch(fileEl, (el) => el && bindFileVolume(el)) // a new element for each file (:key)
 function replay() {
   if (fileEl.value) {
     fileEl.value.currentTime = 0
@@ -79,6 +81,7 @@ const host = ref<HTMLElement | null>(null)
 let yt: YTPlayer | null = null
 const touch = !finePointer
 let soundTried = false
+let stopVolume = () => {}
 
 function pauseMusic() {
   if (player.playing) {
@@ -91,6 +94,7 @@ async function show(v: VideoListItem | undefined) {
   playError.value = null
   if (!v) return
   if (!v.youtube_id) {
+    stopVolume()
     yt?.destroy()
     yt = null
     return // the <video> element plays it
@@ -113,7 +117,10 @@ async function show(v: VideoListItem | undefined) {
     // soon as it plays; where the browser won't (it pauses it), on muted with YouTube's unmute button
     playerVars: { autoplay: 1, playsinline: 1, rel: 0, ...(touch ? { mute: 1 } : {}) },
     events: {
-      onReady: () => touch && yt?.playVideo?.(),
+      onReady: () => {
+        stopVolume = bindYoutubeVolume(yt!, touch)
+        if (touch) yt?.playVideo?.()
+      },
       onStateChange: (e: { data: number }) => {
         if (e.data === YT.PlayerState.PLAYING) {
           pauseMusic()
@@ -165,7 +172,10 @@ onMounted(() => {
   arrange(Math.min(Math.max(queue.start, 0), items.length - 1))
   show(current.value)
 })
-onUnmounted(() => yt?.destroy())
+onUnmounted(() => {
+  stopVolume()
+  yt?.destroy()
+})
 
 function close() {
   ui.videoQueue = null

@@ -8,6 +8,7 @@ import { useUi } from '../stores/ui'
 import type { VideoListItem } from '../types'
 import { finePointer } from '../pwa'
 import { youtubeApi, type YTPlayer } from '../youtube'
+import { bindFileVolume, bindYoutubeVolume } from '../videoVolume'
 
 // A video card's own player (ui.inlineVideo): the picture turns into the video where it is, as on
 // YouTube's lists; one at a time. YouTube ones with YouTube's player, NAS files with the browser's.
@@ -22,6 +23,7 @@ const playError = ref<'embed' | 'gone' | null>(null)
 let yt: YTPlayer | null = null
 const touch = !finePointer
 let soundTried = false
+let stopVolume = () => {}
 
 function pauseMusic() {
   if (player.playing) player.toggle()
@@ -31,6 +33,7 @@ function close() {
 }
 // picture-in-picture from where it is; this one stops
 const fileEl = ref<HTMLVideoElement | null>(null)
+watch(fileEl, (el) => el && bindFileVolume(el))
 function pip() {
   const at = fileEl.value?.currentTime ?? yt?.getCurrentTime?.() ?? 0
   void openPip(props.video, at)
@@ -54,7 +57,10 @@ onMounted(async () => {
     // it), it plays on muted with YouTube's own unmute button instead of its play button
     playerVars: { autoplay: 1, playsinline: 1, rel: 0, ...(touch ? { mute: 1 } : {}) },
     events: {
-      onReady: () => touch && yt?.playVideo?.(),
+      onReady: () => {
+        stopVolume = bindYoutubeVolume(yt!, touch)
+        if (touch) yt?.playVideo?.()
+      },
       onStateChange: (e: { data: number }) => {
         if (e.data === YT.PlayerState.PLAYING) {
           pauseMusic()
@@ -78,6 +84,7 @@ onMounted(async () => {
 // the large player opened (play all, shuffle) or the page left: this one stops (and doesn't start
 // again by itself on coming back)
 onUnmounted(() => {
+  stopVolume()
   yt?.destroy()
   close()
 })

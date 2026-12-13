@@ -8,6 +8,9 @@ export type YTPlayer = {
   mute?(): void
   unMute?(): void
   getPlayerState?(): number
+  setVolume?(volume: number): void
+  getVolume?(): number
+  isMuted?(): boolean
 }
 export type YTNamespace = {
   Player: new (el: HTMLElement, opts: object) => YTPlayer

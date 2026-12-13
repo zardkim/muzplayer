@@ -9,7 +9,8 @@ RUN npm run build
 # ---- ffmpeg: only what music needs (decode the library's formats, encode MP3, change volume; the
 # null muxer with pcm_s16le decodes a damaged MP3 to measure it: scanner._read_damaged; mpegts for
 # radio HLS segments: radio.py), and one frame of a music video on the NAS as a JPEG thumbnail
-# (video_thumbs.py: H.264/HEVC/VP8/VP9/MPEG-4 in mp4/mov/mkv/webm/avi, scaled down). Built with its
+# (video_thumbs.py: H.264/HEVC/VP8/VP9/MPEG-4 in mp4/mov/mkv/webm/avi, scaled down); a video's
+# sound browsers don't play (AC-3, E-AC-3, DTS, TrueHD, MP2) made AAC, the picture copied (transcode.py). Built with its
 # assembly (nasm): without it, swscale's fast paths drew pink stripes and decoding is slower ----
 # Debian's ffmpeg package would add about 600 MB; this static build is a few MB.
 FROM python:3.12-slim AS ffmpeg
@@ -30,13 +31,14 @@ RUN ./configure --disable-everything --disable-autodetect --disable-doc --disabl
       --enable-bsf=aac_adtstoasc \
       --enable-protocol=file,pipe \
       --enable-demuxer=mp3,flac,mov,aac,ogg,wav,asf,ape,aiff,mpegts,matroska,avi \
-      --enable-parser=mpegaudio,flac,aac,vorbis,opus,h264,hevc,vp8,vp9,mpeg4video,mpegvideo \
-      --enable-decoder=mp3,mp3float,flac,aac,alac,vorbis,opus,wmav1,wmav2,wmapro,wmalossless,ape,pcm_s16le,pcm_s24le,pcm_s32le,pcm_f32le,pcm_f64le,pcm_u8,pcm_s16be,pcm_s24be,pcm_s32be,pcm_f32be,h264,hevc,vp8,vp9,mpeg4,mpeg1video,mpeg2video \
+      --enable-parser=mpegaudio,flac,aac,vorbis,opus,h264,hevc,vp8,vp9,mpeg4video,mpegvideo,ac3,dca,mlp \
+      --enable-decoder=mp3,mp3float,flac,aac,alac,vorbis,opus,wmav1,wmav2,wmapro,wmalossless,ape,pcm_s16le,pcm_s24le,pcm_s32le,pcm_f32le,pcm_f64le,pcm_u8,pcm_s16be,pcm_s24be,pcm_s32be,pcm_f32be,ac3,eac3,dca,truehd,mlp,mp2,mp2float,h264,hevc,vp8,vp9,mpeg4,mpeg1video,mpeg2video \
       --enable-filter=aresample,aformat,anull,volume,null,scale,format \
  && make -j"$(nproc)" ffmpeg && strip ffmpeg && ./ffmpeg -hide_banner -encoders | grep -q libmp3lame \
  && ./ffmpeg -hide_banner -encoders | grep -q pcm_s16le && ./ffmpeg -hide_banner -muxers | grep -q ' null ' \
  && ./ffmpeg -hide_banner -encoders | grep -q mjpeg && ./ffmpeg -hide_banner -decoders | grep -q ' hevc ' \
- && ./ffmpeg -hide_banner -encoders | grep -q ' aac ' && ./ffmpeg -hide_banner -muxers | grep -q ' ipod '
+ && ./ffmpeg -hide_banner -encoders | grep -q ' aac ' && ./ffmpeg -hide_banner -muxers | grep -q ' ipod ' \
+ && ./ffmpeg -hide_banner -decoders | grep -q ' eac3 '
 
 # ---- deno: the JavaScript runtime yt-dlp needs for YouTube (extract.py), checked against its release sum ----
 FROM python:3.12-slim AS deno
