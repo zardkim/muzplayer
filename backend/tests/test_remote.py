@@ -300,3 +300,52 @@ def test_a_device_id_is_checkable(client):
         with client.websocket_connect("/api/v1/remote/ws?device_id=no%20spaces%20here") as ws:
             ws.receive_json()
     assert refused.value.code == 1008  # FastAPI's answer to a query parameter that fits no pattern
+
+
+# ---- Siri (the Shortcuts' flat request; always a sentence to say) ----
+def siri(client, lang="ko-KR", **body):
+    r = client.post("/api/v1/remote/siri", json=body, headers={"Accept-Language": lang})
+    assert r.status_code == 200
+    return r.json()
+
+
+def test_siri_says_what_plays_after_a_command(client):
+    dev, _ = remote.hub.connect(ME, "dev", "Mac", FakeSocket(), receive=True)
+    remote.hub.touch(dev, {"playing": True, "track": {"title": "밤편지", "artist": "아이유"}})
+    assert siri(client, command="next") == {"ok": True, "say": "밤편지, 아이유"}
+    assert siri(client, command="pause")["say"] == "일시정지했습니다."
+    assert siri(client, lang="en-US", command="now") == {"ok": True, "say": "밤편지, 아이유"}
+
+
+def test_siri_play_with_words_searches_and_without_them_resumes(client, monkeypatch):
+    socket = FakeSocket()
+    remote.hub.connect(ME, "dev", "Mac", socket, receive=True)
+    monkeypatch.setattr(remote_api, "_search_ids", lambda user, q, limit: [7, 8] if q == "아이유" else [])
+    assert siri(client, command="play", q="아이유")["ok"] is True
+    assert socket.commands()[-1]["command"] == "play_tracks" and socket.commands()[-1]["args"] == {"track_ids": [7, 8]}
+    assert siri(client, command="play", q="없는 노래") == {"ok": False, "say": "없는 노래에 맞는 곡이 없습니다."}
+    siri(client, command="play")
+    assert socket.commands()[-1]["command"] == "play"
+
+
+def test_siri_plays_on_the_device_named_by_its_name(client):
+    phone_socket, mac_socket = FakeSocket(), FakeSocket()
+    remote.hub.connect(ME, "p1", "iPhone", phone_socket, receive=True)
+    mac, _ = remote.hub.connect(ME, "m1", "Mac", mac_socket, receive=True)
+    remote.hub.touch(mac)  # the Mac was seen last
+    siri(client, command="next", device="iphone")
+    assert len(phone_socket.commands()) == 1 and not mac_socket.commands()
+    assert siri(client, command="next", device="TV") == {"ok": False, "say": "TV 기기가 열려 있지 않습니다."}
+
+
+def test_siri_explains_a_failure_in_words(client):
+    assert siri(client, command="next")["say"].startswith("음악을 받을 기기가 없습니다")
+    remote.hub.connect(ME, "dev", "Phone", FakeSocket(answer={"ok": False, "error": "autoplay_blocked"}), receive=True)
+    assert siri(client, lang="en", command="play") == {"ok": False, "say": "Press play once on that device."}
+    assert siri(client, command="dance")["ok"] is False
+
+
+def test_siri_speaks_the_language_the_shortcut_names(client):
+    r = client.post("/api/v1/remote/siri", json={"command": "now", "lang": "en"}, headers={"Accept-Language": "ko-KR"})
+    assert r.json()["say"] == "Nothing is playing."
+    assert client.post("/api/v1/remote/siri", json={"command": "now"}).json()["say"] == "재생 중인 곡이 없습니다."

@@ -13,7 +13,7 @@ import logging
 import uuid
 from contextlib import suppress
 
-from fastapi import APIRouter, Depends, Query, WebSocket, WebSocketDisconnect
+from fastapi import APIRouter, Depends, HTTPException, Query, Request, WebSocket, WebSocketDisconnect
 from fastapi.concurrency import run_in_threadpool
 from pydantic import BaseModel, Field
 from sqlalchemy.orm import Session
@@ -138,6 +138,97 @@ async def send_command(body: CommandIn, user: User = Depends(current_user)):
         "state": device.state,  # what the device was playing when it answered
     }
     return out
+
+
+# ---- Siri (the iPhone / Mac Shortcuts in clients/shortcuts) ----
+# One flat request and always an answer to say: the shortcut only shows `say` (Siri reads it out),
+# so a failure is a sentence too, not a status code a shortcut can't explain.
+SIRI_COMMANDS = {"play", "pause", "toggle", "next", "prev", "now"}
+SAY = {
+    "ko": {
+        "playing": "{title}, {artist}",
+        "paused": "일시정지했습니다.",
+        "nothing": "재생 중인 곡이 없습니다.",
+        "now_paused": "멈춤: {title}, {artist}",
+        "sent": "명령을 보냈지만 기기가 답하지 않았습니다. 그 기기의 화면이 꺼져 있을 수 있습니다.",
+        "no_device_connected": "음악을 받을 기기가 없습니다. muzplayer 앱의 설정, 외부 연동에서 이 기기에서 원격 재생 받기를 켜 주세요.",
+        "device_not_connected": "{device} 기기가 열려 있지 않습니다.",
+        "device_not_receiving": "{device} 기기는 원격 재생 받기가 꺼져 있습니다.",
+        "no_match": "{q}에 맞는 곡이 없습니다.",
+        "autoplay_blocked": "그 기기에서 재생 버튼을 한 번 눌러 주세요.",
+        "queue_empty": "재생 목록이 비어 있습니다.",
+        "unknown_command": "모르는 명령입니다.",
+        "failed": "하지 못했습니다.",
+    },
+    "en": {
+        "playing": "{title}, {artist}",
+        "paused": "Paused.",
+        "nothing": "Nothing is playing.",
+        "now_paused": "Paused: {title}, {artist}",
+        "sent": "Sent, but the device didn't answer. Its screen may be off.",
+        "no_device_connected": "No device takes music. In the muzplayer app, turn on Settings, Integrations, receive remote playback on this device.",
+        "device_not_connected": "{device} isn't open.",
+        "device_not_receiving": "{device} doesn't take remote playback.",
+        "no_match": "Nothing matches {q}.",
+        "autoplay_blocked": "Press play once on that device.",
+        "queue_empty": "The queue is empty.",
+        "unknown_command": "Unknown command.",
+        "failed": "Couldn't do that.",
+    },
+}
+
+
+class SiriIn(BaseModel):
+    command: str = Field(min_length=1, max_length=32)  # play (with q: search), pause, toggle, next, prev, now
+    q: str | None = Field(None, max_length=200)
+    device: str | None = Field(None, max_length=64)  # a device's name or id; left out: the most recent
+    lang: str | None = Field(None, max_length=8)  # ko / en (the shortcut says; else the request's Accept-Language)
+
+
+def _say_track(words: dict, state: dict | None) -> str:
+    track = (state or {}).get("track") or {}
+    if not track.get("title"):
+        return words["nothing"]
+    key = "playing" if (state or {}).get("playing") else "now_paused"
+    return words[key].format(title=track["title"], artist=track.get("artist") or "").strip(", ")
+
+
+@router.post("/remote/siri")
+async def siri(body: SiriIn, request: Request, user: User = Depends(current_user)):
+    """A Shortcuts-friendly remote: {command, q?, device?} in, {ok, say} out (in the phone's language)."""
+    lang = (body.lang or request.headers.get("accept-language", "ko"))[:2].lower()
+    words = SAY["en" if lang == "en" else "ko"]
+    name = (body.device or "").strip()
+    device_id = None
+    if name:
+        devices = remote.hub.devices(user.id)
+        found = next((d for d in devices if d.device_id == name), None) or next((d for d in devices if d.device_name.casefold() == name.casefold()), None)
+        if found is None:
+            return {"ok": False, "say": words["device_not_connected"].format(device=name)}
+        device_id = found.device_id
+    command = body.command.strip().lower()
+    q = (body.q or "").strip()
+
+    if command == "now":
+        receiving = [d for d in remote.hub.devices(user.id) if d.receive and (device_id is None or d.device_id == device_id)]
+        device = next((d for d in receiving if (d.state or {}).get("playing")), None) or next((d for d in receiving if (d.state or {}).get("track")), None)
+        return {"ok": True, "say": _say_track(words, device.state if device else None)}
+    if command not in SIRI_COMMANDS:
+        return {"ok": False, "say": words["unknown_command"]}
+
+    cmd = CommandIn(device_id=device_id, command="play_search" if command == "play" and q else command, args={"q": q} if command == "play" and q else None)
+    try:
+        out = await send_command(cmd, user)
+    except HTTPException as e:
+        code = str(e.detail)
+        return {"ok": False, "say": words.get(code, words["failed"]).format(device=name, q=q)}
+    if not out["acked"]:
+        return {"ok": False, "say": words["sent"]}
+    if not out["ok"]:
+        return {"ok": False, "say": words.get(out["error"] or "", words["failed"]).format(device=name, q=q)}
+    if command == "pause" or (command == "toggle" and not (out["state"] or {}).get("playing")):
+        return {"ok": True, "say": words["paused"]}
+    return {"ok": True, "say": _say_track(words, out["state"])}
 
 
 def _search_ids(user: User, q: str, limit: int) -> list[int]:

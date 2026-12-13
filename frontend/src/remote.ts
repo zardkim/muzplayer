@@ -1,6 +1,7 @@
 import { ref, watch } from 'vue'
 import { api } from './api'
 import { i18n } from './i18n'
+import { native } from './native'
 import { loadStations } from './radio'
 import { usePlayer } from './stores/player'
 import { useUi } from './stores/ui'
@@ -67,9 +68,11 @@ function deviceId(): string {
 }
 
 /** This device takes commands from elsewhere (turned on here, in Settings: not any page signed in,
- *  so an assistant opening the site in its own browser never becomes the player). */
+ *  so an assistant opening the site in its own browser never becomes the player). The Windows / Mac
+ *  app is a player by itself: on until turned off (Siri and the phone play on it while it runs). */
 export function receiving(): boolean {
-  return kept(RECEIVE_KEY) === '1'
+  const saved = kept(RECEIVE_KEY)
+  return saved === null ? !!native : saved === '1'
 }
 export function setReceiving(on: boolean): void {
   storage(RECEIVE_KEY, on ? '1' : '0')
@@ -87,6 +90,7 @@ export function deviceName(): string {
   return saved || storage(NAME_KEY, defaultName())
 }
 function defaultName(): string {
+  if (native) return native.platform === 'mac' ? 'Mac 앱' : 'Windows 앱'
   const ua = navigator.userAgent
   const browser = /Edg\//.test(ua)
     ? 'Edge'

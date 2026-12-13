@@ -233,6 +233,20 @@ DB 변경은 앱이 시작할 때 자동으로 적용됩니다. 버전별로 따
 
 자세한 사용법: 위키 [Windows 앱](https://github.com/zardkim/muzplayer/wiki/Windows-앱) · [macOS](https://github.com/zardkim/muzplayer/wiki/macOS)
 
+## Siri 단축어
+
+아이폰·아이패드·Mac·애플워치·홈팟에서 "Siri야, 뮤즈 틀어줘"로 음악을 틉니다. 소리는 muzplayer를 열어 둔 기기(Windows·Mac 앱, 원격 재생 받기를 켠 브라우저·휴대폰)에서 납니다.
+
+| 단축어 (= Siri에게 하는 말) | 하는 일 |
+|---|---|
+| [뮤즈 틀어줘](clients/shortcuts/%EB%AE%A4%EC%A6%88%20%ED%8B%80%EC%96%B4%EC%A4%98.shortcut) | "무엇을 틀까요?"에 답한 곡·가수·앨범을 재생 |
+| [뮤즈 멈춰](clients/shortcuts/%EB%AE%A4%EC%A6%88%20%EB%A9%88%EC%B6%B0.shortcut) | 일시정지 |
+| [뮤즈 다음 곡](clients/shortcuts/%EB%AE%A4%EC%A6%88%20%EB%8B%A4%EC%9D%8C%20%EA%B3%A1.shortcut) | 다음 곡 |
+| [뮤즈 이전 곡](clients/shortcuts/%EB%AE%A4%EC%A6%88%20%EC%9D%B4%EC%A0%84%20%EA%B3%A1.shortcut) | 이전 곡 |
+| [지금 무슨 노래야](clients/shortcuts/%EC%A7%80%EA%B8%88%20%EB%AC%B4%EC%8A%A8%20%EB%85%B8%EB%9E%98%EC%95%BC.shortcut) | 지금 곡을 말해 줌 |
+
+아이폰에서 링크를 눌러 단축어를 추가하면 서버 주소, API 토큰(설정 → 외부 연동, **제어** 권한), 재생할 기기 이름(비워 두면 최근 기기)을 묻습니다. 서버 0.85.9 이상이 필요합니다. 자세한 설명: [clients/shortcuts](clients/shortcuts/README.md)
+
 ## 문서
 
 | | |

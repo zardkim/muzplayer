@@ -195,6 +195,10 @@ A desktop app that shows the server's own web player, and keeps playing with the
 
   Later versions come through the app's Settings → Add to home screen → **Update now** (app 0.5.0 and later), with no commands needed.
 
+## Siri shortcuts
+
+"Hey Siri, 뮤즈 틀어줘" plays music from an iPhone, iPad, Mac, Apple Watch or HomePod. The sound comes from a device that has muzplayer open (the Windows / Mac app, or a browser or phone with remote playback turned on).
+The shortcuts are in Korean (their names are what you say to Siri): [clients/shortcuts](clients/shortcuts/README.md). Adding one asks for the server address, an API token (Settings → Integrations, **control**) and the device to play on (blank: the most recent). Needs server 0.85.9 or later.
 ## External services and trademarks
 
 - Album details, ratings, artist names and lyrics come from external integrations (LRCLIB, MusicBrainz, Wikidata and others); some of these are **unofficial integrations** that may stop working and are subject to each service's terms. Use them for personal, non-commercial purposes.
