@@ -2,6 +2,10 @@
 
 muzplayer의 버전별 변경 사항입니다(개발 계획서 `music_player_plan.md`의 변경 이력에서 만듦).
 
+## 0.85.9 — 2026-12-13
+
+Siri 단축어용 `POST /remote/siri`(`{command: play·pause·toggle·next·prev·now, q?, device?(이름 또는 id), lang?}` → 항상 200 `{ok, say}`: 결과·실패 이유를 말할 문장으로, 토큰은 control 권한). 단축어 5개(`clients/shortcuts`: `make.py`가 서명 안 한 plist 생성, 추가할 때 서버 주소·토큰·기기 이름을 물음, Mac의 `sign.sh`로 서명), README·위키 안내. Windows·Mac 앱은 원격 재생 받기가 기본으로 켜지고 기기 이름이 "Mac 앱"/"Windows 앱"
+
 ## 0.85.8 — 2026-12-13
 
 휴대폰·태블릿에서 유튜브 영상이 바로 재생되도록(카드의 제자리 재생 `InlineVideo`, 영상 창 `VideoPlayer`): 음소거로 자동 재생(`mute: 1`, 모바일은 소리 있는 자동 재생을 막음)한 뒤 재생되면 바로 소리를 켜고(`unMute`), 브라우저가 멈추면 다시 음소거로 재생해 유튜브의 음소거 해제 버튼을 보여 줌
