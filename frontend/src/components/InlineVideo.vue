@@ -6,6 +6,7 @@ import { openPip } from '../pip'
 import { usePlayer } from '../stores/player'
 import { useUi } from '../stores/ui'
 import type { VideoListItem } from '../types'
+import { finePointer } from '../pwa'
 import { youtubeApi, type YTPlayer } from '../youtube'
 
 // A video card's own player (ui.inlineVideo): the picture turns into the video where it is, as on
@@ -19,6 +20,8 @@ const player = usePlayer()
 const host = ref<HTMLElement | null>(null)
 const playError = ref<'embed' | 'gone' | null>(null)
 let yt: YTPlayer | null = null
+const touch = !finePointer
+let soundTried = false
 
 function pauseMusic() {
   if (player.playing) player.toggle()
@@ -46,10 +49,25 @@ onMounted(async () => {
     videoId: id,
     width: '100%',
     height: '100%',
-    playerVars: { autoplay: 1, playsinline: 1, rel: 0 },
+    // a phone or a tablet: YouTube (and the browser) start a video by itself only muted, so it starts
+    // muted and the sound goes on as soon as it plays; where the browser won't have that (it pauses
+    // it), it plays on muted with YouTube's own unmute button instead of its play button
+    playerVars: { autoplay: 1, playsinline: 1, rel: 0, ...(touch ? { mute: 1 } : {}) },
     events: {
+      onReady: () => touch && yt?.playVideo?.(),
       onStateChange: (e: { data: number }) => {
-        if (e.data === YT.PlayerState.PLAYING) pauseMusic()
+        if (e.data === YT.PlayerState.PLAYING) {
+          pauseMusic()
+          if (touch && !soundTried) {
+            soundTried = true
+            yt?.unMute?.()
+            window.setTimeout(() => {
+              if (yt?.getPlayerState?.() !== YT.PlayerState.PAUSED) return
+              yt.mute?.()
+              yt.playVideo?.()
+            }, 700)
+          }
+        }
         if (e.data === YT.PlayerState.ENDED) close()
       },
       // 101/150: its owner allows YouTube only; 100: removed or private

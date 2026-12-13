@@ -8,6 +8,7 @@ import { usePlayer } from '../stores/player'
 import { useUi } from '../stores/ui'
 import type { VideoListItem } from '../types'
 import { kindName, loadVideoKinds } from '../videoKinds'
+import { finePointer } from '../pwa'
 import { youtubeApi, type YTPlayer } from '../youtube'
 import BaseModal from './BaseModal.vue'
 import PlayerIcons from './PlayerIcons.vue'
@@ -76,6 +77,8 @@ function prev() {
 // ---- YouTube's IFrame player (made once, given each YouTube video in turn) ----
 const host = ref<HTMLElement | null>(null)
 let yt: YTPlayer | null = null
+const touch = !finePointer
+let soundTried = false
 
 function pauseMusic() {
   if (player.playing) {
@@ -106,10 +109,24 @@ async function show(v: VideoListItem | undefined) {
     videoId: v.youtube_id,
     width: '100%',
     height: '100%',
-    playerVars: { autoplay: 1, playsinline: 1, rel: 0 },
+    // a phone or a tablet: started muted (the only way it starts by itself there), the sound on as
+    // soon as it plays; where the browser won't (it pauses it), on muted with YouTube's unmute button
+    playerVars: { autoplay: 1, playsinline: 1, rel: 0, ...(touch ? { mute: 1 } : {}) },
     events: {
+      onReady: () => touch && yt?.playVideo?.(),
       onStateChange: (e: { data: number }) => {
-        if (e.data === YT.PlayerState.PLAYING) pauseMusic()
+        if (e.data === YT.PlayerState.PLAYING) {
+          pauseMusic()
+          if (touch && !soundTried) {
+            soundTried = true
+            yt?.unMute?.()
+            window.setTimeout(() => {
+              if (yt?.getPlayerState?.() !== YT.PlayerState.PAUSED) return
+              yt.mute?.()
+              yt.playVideo?.()
+            }, 700)
+          }
+        }
         if (e.data === YT.PlayerState.ENDED) next()
       },
       // 101/150: its owner allows YouTube only; 100: removed or private
