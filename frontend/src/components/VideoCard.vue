@@ -10,6 +10,7 @@ import { kindKeys, kindName, kindStyle, loadVideoKinds } from '../videoKinds'
 import TintIcon from './TintIcon.vue'
 import CoverArt from './CoverArt.vue'
 import InlineVideo from './InlineVideo.vue'
+import YoutubeCardPlayer from './YoutubeCardPlayer.vue'
 import { openPip } from '../pip'
 import { finePointer } from '../pwa'
 import VideoInfoSheet from './VideoInfoSheet.vue'
@@ -18,7 +19,8 @@ import YoutubeIcon from './YoutubeIcon.vue'
 
 // One music video in a grid (or a row: `list`). Its picture or title plays it: on a PC (a mouse) in the
 // player that opens over the page (emit play); on a phone or a tablet right there (InlineVideo; ⤢ there:
-// the large player). Under the title: like it, its kind (who added it,
+// the large player). A YouTube one on a phone or a tablet is YouTube's own player from the start
+// (YoutubeCardPlayer: one press plays it); its title opens the large player. Under the title: like it, its kind (who added it,
 // or an admin, may change it), put it in a video playlist. The ⋮ menu: a NAS file's title,
 // thumbnail (another scene) and song (picked from a search), and removing it.
 const props = defineProps<{ video: VideoListItem; list?: boolean }>()
@@ -26,11 +28,12 @@ const emit = defineEmits<{ play: []; changed: []; liked: [boolean]; extract: [] 
 const { t } = useI18n()
 const ui = useUi()
 const menu = ref(false)
+const embedded = !finePointer && !!props.video.youtube_id
 function open() {
-  if (finePointer) emit('play')
+  if (finePointer || embedded) emit('play')
   else ui.inlineVideo = props.video.id
 }
-const row = computed(() => !!props.list && ui.inlineVideo !== props.video.id)
+const row = computed(() => !!props.list && (embedded || ui.inlineVideo !== props.video.id))
 const infoOpen = ref(false) // its details (VideoInfoSheet)
 loadVideoKinds()
 const kindMenu = ref(false)
@@ -123,7 +126,8 @@ onUnmounted(() => document.removeEventListener('click', outside))
 <template>
   <!-- a row (list): the picture on the left, the rest beside it; playing here, the video takes the row's width -->
   <div :class="row ? 'flex items-start gap-3 sm:gap-4' : 'flex flex-col gap-2.5'">
-    <InlineVideo v-if="ui.inlineVideo === video.id" :video="video" @expand="(ui.inlineVideo = null), emit('play')" />
+    <div v-if="embedded" class="[content-visibility:auto]" :class="row ? 'w-36 flex-none sm:w-56' : ''"><YoutubeCardPlayer :video="video" /></div>
+    <InlineVideo v-else-if="ui.inlineVideo === video.id" :video="video" @expand="(ui.inlineVideo = null), emit('play')" />
     <!-- content-visibility: off the screen its picture isn't drawn (a long page scrolls lighter on a phone) -->
     <button v-else type="button" class="group relative aspect-video overflow-hidden rounded-xl bg-surface [content-visibility:auto]" :class="row ? 'w-36 flex-none sm:w-56' : ''" :aria-label="`${t('videos.play')}: ${video.title}`" @click="open">
       <VideoThumb :video="video" :icon="40" />
