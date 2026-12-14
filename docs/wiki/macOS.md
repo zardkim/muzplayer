@@ -49,20 +49,20 @@ Windows 앱([[Windows 앱|Windows-앱]])과 같은 앱(`muzplayer-windows` 저�
 
 ### 설치
 
-1. [muzplayer-windows 릴리즈](https://gitea.nurilab.pe.kr/nuricom/muzplayer-windows/releases)에서 맥에 맞는 zip을 받습니다.
-   - 인텔 맥과 VM: `muzplayer-<버전>-mac-x64.zip`
-   - M 칩 맥: `muzplayer-<버전>-mac-arm64.zip`
+1. [muzplayer-windows 릴리즈](https://gitea.nurilab.pe.kr/nuricom/muzplayer-windows/releases)에서 맥에 맞는 dmg를 받습니다(앱 0.7.4부터).
+   - 인텔 맥과 VM: `muzplayer-<버전>-mac-x64.dmg`
+   - M 칩 맥: `muzplayer-<버전>-mac-arm64.dmg`
    - 내 맥이 어느 쪽인지는 애플 메뉴 → 이 Mac에 관하여의 "칩"(Apple M…)이나 "프로세서"(Intel)로 확인합니다.
-2. zip을 풀고 `muzplayer.app`을 **응용 프로그램** 폴더로 옮깁니다.
-3. 터미널에서 한 번 실행합니다. 서명하지 않은 개인용 앱이라, 그냥 열면 "손상되었습니다"라며 막힙니다.
+2. dmg를 열고, 창 안의 `muzplayer`를 옆의 **Applications** 폴더로 끌어 놓습니다.
+3. 터미널에서 한 번 실행합니다. Apple 인증을 받지 않은 개인용 앱이라, 하지 않으면 열리지 않습니다. 터미널 대신, 한 번 열어 본 뒤 **시스템 설정 → 개인정보 보호 및 보안**의 **그래도 열기**를 눌러도 됩니다.
 
    ```bash
-   xattr -cr /Applications/muzplayer.app                      # 인터넷에서 받은 표시 지우기
-   codesign --force --deep -s - /Applications/muzplayer.app   # M 칩 맥만: 이 맥에서 서명
+   xattr -cr /Applications/muzplayer.app   # 인터넷에서 받은 표시 지우기
    ```
 
+   zip(`muzplayer-<버전>-mac-<칩>.zip`)으로 설치했다면 M 칩 맥은 `codesign --force --deep -s - /Applications/muzplayer.app`도 실행합니다(zip의 앱은 서명되어 있지 않음).
 4. 앱을 열고 서버 주소를 넣어 연결합니다.
-5. 이 맥에서 소리가 나게 하려면(Siri나 휴대폰에서 틀기) 앱 안의 **설정 → 외부 연동 → 이 기기에서 원격 재생 받기**를 켭니다.
+5. Siri나 휴대폰에서 이 맥으로 틀 수 있습니다. 앱은 원격 재생 받기가 처음부터 켜져 있습니다(서버 0.85.9 이상; 설정 → 외부 연동 → 이 기기에서 원격 재생 받기).
    - 앱은 창을 닫아도 연결을 유지합니다. 그래서 늘 켜 두는 "소리 내는 기기"로 알맞습니다.
 
 **새 버전:** 앱 안의 설정 → 홈 화면에 추가에 "새 버전이 있습니다"가 뜨면 **지금 업데이트**를 누릅니다(앱 0.5.0부터).
