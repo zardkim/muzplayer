@@ -12,7 +12,7 @@ from sqlalchemy import Select, and_, case, exists, func, literal_column, or_, se
 from sqlalchemy.dialects.postgresql import aggregate_order_by
 from sqlalchemy.orm import Session, aliased
 
-from .. import album_notes, appconf, artist_aliases, artist_images, artist_links, bugs_artists, lyrics_fetch, search_index, transcode
+from .. import album_notes, appconf, artist_aliases, artist_images, artist_links, bugs_artists, lyrics_fetch, search_index, spectrum, transcode
 from ..cache import cached, image_response, library_version, shared_json
 from ..db import get_db
 from ..library_paths import chosen_lrc, library_path
@@ -750,6 +750,18 @@ def serve_track(db: Session, track_id: int, request: Request, quality: str, leve
     if res is None:
         raise api_error(503, "transcode_failed")
     return res
+
+
+@router.get("/tracks/{track_id}/spectrum")
+def track_spectrum(track_id: int, _: User = Depends(current_user), db: Session = Depends(get_db, scope="function")):
+    """How loud each band is through the song, for the bars that move with it (spectrum.py)."""
+    track, path = track_file(db, track_id)
+    ident = f"{track.id}-{track.file_size}-{int(track.file_mtime)}"
+    db.close()  # (as for a conversion)
+    found = spectrum.levels(path, ident)
+    if found is None:
+        raise api_error(404, "not_found")
+    return FileResponse(found, media_type="application/octet-stream", headers={"Cache-Control": "private, max-age=86400"})
 
 
 # what the file header says, as mutagen names it (each kept only when the format has it)

@@ -27,7 +27,7 @@ RUN curl -fsSL "https://ffmpeg.org/releases/ffmpeg-${FFMPEG_VERSION}.tar.xz" -o 
 RUN ./configure --disable-everything --disable-autodetect --disable-doc --disable-debug --disable-network \
       --disable-ffplay --disable-ffprobe --disable-avdevice \
       --enable-static --disable-shared --extra-ldexeflags=-static \
-      --enable-libmp3lame --enable-encoder=libmp3lame,pcm_s16le,mjpeg,aac --enable-muxer=mp3,null,image2,ipod,mp4 \
+      --enable-libmp3lame --enable-encoder=libmp3lame,pcm_s16le,mjpeg,aac --enable-muxer=mp3,null,image2,ipod,mp4,pcm_s16le \
       --enable-bsf=aac_adtstoasc \
       --enable-protocol=file,pipe \
       --enable-demuxer=mp3,flac,mov,aac,ogg,wav,asf,ape,aiff,mpegts,matroska,avi \
@@ -39,6 +39,10 @@ RUN ./configure --disable-everything --disable-autodetect --disable-doc --disabl
  && ./ffmpeg -hide_banner -encoders | grep -q mjpeg && ./ffmpeg -hide_banner -decoders | grep -q ' hevc ' \
  && ./ffmpeg -hide_banner -encoders | grep -q ' aac ' && ./ffmpeg -hide_banner -muxers | grep -q ' ipod ' \
  && ./ffmpeg -hide_banner -decoders | grep -q ' eac3 '
+
+# the levels of a song's notes over time, for the bars that move with the music (spectrum.py)
+COPY tools/spectrum.c /src/muz/spectrum.c
+RUN gcc -O2 -static -o /src/muz-spectrum /src/muz/spectrum.c -lm
 
 # ---- deno: the JavaScript runtime yt-dlp needs for YouTube (extract.py), checked against its release sum ----
 FROM python:3.12-slim AS deno
@@ -72,7 +76,7 @@ COPY backend/requirements.txt ./
 RUN pip install --no-cache-dir -r requirements.txt
 COPY backend/ ./
 COPY --from=web /web/dist ./static
-COPY --from=ffmpeg /src/ffmpeg /usr/local/bin/ffmpeg
+COPY --from=ffmpeg /src/ffmpeg /src/muz-spectrum /usr/local/bin/
 COPY --from=deno /out/deno /usr/local/bin/deno
 # the licenses that come with the image (GPL-3.0-or-later; FFmpeg's LGPL build and the rest: the notices)
 COPY LICENSE THIRD_PARTY_NOTICES.md /usr/share/doc/muzplayer/

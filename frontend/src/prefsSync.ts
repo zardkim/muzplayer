@@ -2,7 +2,7 @@ import { watch } from 'vue'
 import { i18n, LOCALES, setLocale, type Locale } from './i18n'
 import { useAuth } from './stores/auth'
 import { usePlayer } from './stores/player'
-import { APP_ICONS, PLAYER_PREFS_DEVICE, RADIO_RECENT_KEPT, THEMES, useUi, type AppIcon, type PlayerPrefs, type RadioMarks, type Theme } from './stores/ui'
+import { APP_ICONS, PLAYER_PREFS_DEVICE, RADIO_RECENT_KEPT, THEMES, upgradePrefs, useUi, type AppIcon, type PlayerPrefs, type RadioMarks, type Theme } from './stores/ui'
 
 // The settings page's choices, kept with the account on the server, so every device, app and address
 // (the NAS's own address at home, the domain outside, the Windows app) has the same ones. Each
@@ -88,7 +88,7 @@ export function startPrefsSync() {
       if (s.locale && LOCALES.some((l) => l.code === s.locale)) setLocale(s.locale)
       if (s.player) {
         const known = Object.fromEntries(
-          Object.entries(s.player).filter(([k, v]) => k in ui.playerPrefs && !PLAYER_PREFS_DEVICE.includes(k as keyof PlayerPrefs) && typeof v === typeof ui.playerPrefs[k as keyof PlayerPrefs]),
+          Object.entries(upgradePrefs(s.player)).filter(([k, v]) => k in ui.playerPrefs && !PLAYER_PREFS_DEVICE.includes(k as keyof PlayerPrefs) && typeof v === typeof ui.playerPrefs[k as keyof PlayerPrefs]),
         )
         ui.playerPrefs = { ...ui.playerPrefs, ...known }
       }

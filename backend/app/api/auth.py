@@ -7,7 +7,7 @@ from pydantic import BaseModel, Field, model_validator
 from sqlalchemy import func, select, text
 from sqlalchemy.orm import Session
 
-from .. import activity, ai_banner, appconf, transcode, youtube
+from .. import activity, ai_banner, appconf, spectrum, transcode, youtube
 from .. import windows_app as windows_app_mod
 from ..config import SUPPORTED_LOCALES, settings
 from ..db import get_db
@@ -62,6 +62,7 @@ def get_config(db: Session = Depends(get_db, scope="function")):
         "ai_banners": ai_banner.configured(),
         "youtube_search": youtube.configured(),  # in-app video search; without it links are pasted
         "needs_setup": not has_users(db),  # a fresh install: the login page makes the first (admin) account
+        "spectrum": spectrum.available(),  # bars moving with the music on phones and the small players
         "transcode": transcode.available(),  # stream quality, WMA/APE, levelling on the server
         "signup": appconf.signup_mode(),  # off | approval | open (admin page)
     }

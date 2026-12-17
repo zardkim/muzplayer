@@ -3,11 +3,12 @@ import { computed, nextTick, provide, reactive, ref, watch } from 'vue'
 import { isNavigationFailure, NavigationFailureType, useRoute, useRouter, type RouteLocationRaw } from 'vue-router'
 import { useI18n } from 'vue-i18n'
 import { ArrowLeft, ArrowRight, ArrowUp, BookHeadphones, ChevronDown, ChevronLeft, ChevronUp, CircleUserRound, Heart, History, House, LibraryBig, ListMusic, ListVideo, MonitorPlay, PanelLeftClose, PanelLeftOpen, Radio, RefreshCw, Search, Sparkles, Star, Trophy, Users } from '@lucide/vue'
+import Tooltips from './components/Tooltips.vue'
 import TintIcon from './components/TintIcon.vue'
 import { api, setUnauthorizedHandler } from './api'
 import { appConfig } from './config'
 import { coverGlow } from './coverColor'
-import { coverPalette, type Palette } from './coverPalette'
+import { coverPalette } from './coverPalette'
 import { forgetListSearches, listSearchFor } from './listSearch'
 import { useOverlayHistory } from './overlayHistory'
 import { openPlayer } from './playerNav'
@@ -19,7 +20,7 @@ import { goBack, LIBRARY_ROUTES } from './router'
 import { useAuth } from './stores/auth'
 import { useLibrary } from './stores/library'
 import { usePlayer } from './stores/player'
-import { connectNative } from './native'
+import { connectNative, native } from './native'
 import { startPrefsSync } from './prefsSync'
 import { startRemote, stopRemote } from './remote'
 import { startNews } from './news'
@@ -293,26 +294,28 @@ watch(
   },
   { immediate: true },
 )
-// the PC player's page in the cover's colours: the whole window behind it, its text light (.cover-lit
-// in style.css; only inside this page's box, the theme's own colours stay as they are). The last
-// song's stay until the next one's are known, so the one turns into the other.
-const palette = ref<Palette | null>(null)
+// PC: the window in the cover's colours while music is on, on every page: its text light (.cover-lit in
+// style.css; only inside the app's box, the theme's own colours stay as they are). From the first song
+// played (one only brought back from last time, not yet started, leaves the theme, but for its own
+// page); paused, it stays. The last song's stay until the next one's are known, so the one turns into
+// the other.
+const palette = computed(() => (ui.wide ? ui.coverPalette : null))
 let paletteFor = 0
+const played = ref(false)
+watch(() => player.playing && player.mode === 'music', (on) => on && (played.value = true), { immediate: true })
 watch(
-  () => [ui.wide && route.name === 'playing' && player.mode === 'music' && ui.playerPrefs.coverBackdrop, player.current?.has_cover ? player.current.album_id : null, player.current?.cover_v] as const,
+  () => [(ui.wide || !!native) && (played.value || route.name === 'playing') && player.mode === 'music' && ui.playerPrefs.coverBackdrop, player.current?.has_cover ? player.current.album_id : null, player.current?.cover_v] as const,
   async ([on, albumId, v]) => {
     const turn = ++paletteFor
     const next = on && albumId ? await coverPalette(albumId, v) : null
     if (turn !== paletteFor) return
-    palette.value = next
-    ui.coverLit = !!next
+    ui.coverPalette = next // (the app's mini player and lyrics window take it too: native.ts)
+    // on the page itself, for what opens outside the app's box too (the account menu)
+    document.documentElement.style.setProperty('--cover-solid', next?.solid ?? '')
+    document.documentElement.style.setProperty('--cover-accent', next?.accent ?? '')
   },
   { immediate: true },
 )
-const pageStyle = computed(() => ({
-  ...(ambient.value ? { '--ambient': ambient.value } : {}),
-  ...(palette.value ? { '--cover-solid': palette.value.solid, '--cover-accent': palette.value.accent } : {}),
-}))
 // the sidebar's playlists: mine, the shared ones, my video lists (ten of each, then a link to the playlists page)
 const SIDE_LISTS = 10
 const sidePlaylists = computed(() => [
@@ -362,7 +365,7 @@ const barHidden = computed(() => ui.barHidden && route.name !== 'playing')
 <template>
   <RouterView v-if="isPublic" />
 
-  <div v-else-if="auth.user" class="ambient relative isolate flex h-dvh bg-bg" :class="palette ? 'cover-lit' : ''" :style="pageStyle">
+  <div v-else-if="auth.user" class="ambient relative isolate flex h-dvh bg-bg" :class="ui.coverClass" :style="ambient ? { '--ambient': ambient } : undefined">
     <Transition enter-from-class="opacity-0" leave-to-class="opacity-0" :duration="500">
       <div v-if="palette" class="cover-back absolute inset-0 -z-10" :style="{ '--cover-top': palette.top, '--cover-bottom': palette.bottom }" aria-hidden="true" />
     </Transition>
@@ -396,7 +399,7 @@ const barHidden = computed(() => ui.barHidden && route.name !== 'playing')
           (item.key === 'mymusic' ? route.path === '/library' : active(item.key, item.to)) ? 'bg-surface-2 font-medium' : 'font-light hover:bg-surface',
           ui.sidebarCollapsed ? 'justify-center' : 'px-3.5',
         ]"
-        :title="ui.sidebarCollapsed ? t(item.label) : undefined"
+        :data-tip="ui.sidebarCollapsed ? `${t(item.label)}\n${t(`tips.nav_${item.key}`)}` : t(`tips.nav_${item.key}`)"
         :aria-label="ui.sidebarCollapsed ? t(item.label) : undefined"
       >
         <TintIcon :icon="item.icon" :tint="item.tint" :box="30" :size="17" /><span v-if="!ui.sidebarCollapsed" class="truncate">{{ t(item.label) }}</span>
@@ -417,12 +420,13 @@ const barHidden = computed(() => ui.barHidden && route.name !== 'playing')
           type="button"
           class="flex h-full min-w-0 flex-1 items-center gap-3 rounded-full px-3.5 hover:bg-surface"
           :aria-expanded="!folded('nav.playlistsAll')"
+          :data-tip="t('tips.nav_playlists')"
           @click="fold('nav.playlistsAll')"
         >
           <TintIcon :icon="ListMusic" :tint="PLAYLISTS_TINT" :box="30" :size="17" /><span class="truncate">{{ t('nav.playlistsAll') }}</span>
           <ChevronDown :size="16" :stroke-width="1.6" class="flex-none text-subtle transition-transform" :class="folded('nav.playlistsAll') ? '-rotate-90' : ''" />
         </button>
-        <RouterLink to="/playlists" class="mr-1.5 flex-none rounded-full px-2.5 py-1 text-[13px] font-light text-muted hover:bg-surface hover:text-ink">{{ t('playlists.manage') }}</RouterLink>
+        <RouterLink to="/playlists" class="mr-1.5 flex-none rounded-full px-2.5 py-1 text-[13px] font-light text-muted hover:bg-surface hover:text-ink" :data-tip="t('tips.nav_manage')">{{ t('playlists.manage') }}</RouterLink>
       </div>
       <RouterLink
         v-if="ui.sidebarCollapsed || !folded('nav.playlistsAll')"
@@ -432,7 +436,7 @@ const barHidden = computed(() => ui.barHidden && route.name !== 'playing')
           active('history', '/history') ? 'bg-surface-2 font-medium' : 'font-light hover:bg-surface',
           ui.sidebarCollapsed ? 'h-11 justify-center' : 'h-9 pl-11 pr-3.5 text-[15px]',
         ]"
-        :title="ui.sidebarCollapsed ? t('nav.history') : undefined"
+        :data-tip="ui.sidebarCollapsed ? `${t('nav.history')}\n${t('tips.nav_history')}` : t('tips.nav_history')"
         :aria-label="ui.sidebarCollapsed ? t('nav.history') : undefined"
       >
         <TintIcon :icon="History" :tint="HISTORY_TINT" :box="ui.sidebarCollapsed ? 30 : 0" :size="ui.sidebarCollapsed ? 17 : 16" /><span v-if="!ui.sidebarCollapsed" class="truncate">{{ t('nav.history') }}</span>
@@ -619,6 +623,7 @@ const barHidden = computed(() => ui.barHidden && route.name !== 'playing')
     <VideoLinkSheet v-if="ui.videoLink" :key="ui.videoLink.id" />
   </div>
 
+  <Tooltips />
   <div
     v-if="ui.toast"
     role="status"

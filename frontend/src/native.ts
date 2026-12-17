@@ -1,7 +1,9 @@
-import { watch } from 'vue'
+import { ref, watch } from 'vue'
 import { usePlayer } from './stores/player'
 import { useLyrics } from './stores/lyrics'
 import { useUi } from './stores/ui'
+import { Meter } from './spectrum'
+import { barColors } from './spectrumColors'
 
 // The desktop app (muzplayer-windows, Electron; Windows and macOS) shows this web app in its window
 // and adds a tray / menu bar icon, global shortcuts and a mini player. When it does, its preload
@@ -24,9 +26,15 @@ interface MuzNative {
   lyric?(l: { prev?: string; now: string; next: string; synced: boolean } | null): void
   theme?(colors: Record<string, string>): void
   toggleMini?(): void
+  /** Since app 0.7.6: which of its windows can be seen, and the mini player's bars moving with the music. */
+  onWindows?(handler: (w: { main: boolean; mini: boolean }) => void): void
+  bars?(b: { look: 'dots' | 'bars'; bars: number[]; colors: string[] | null } | null): void
 }
 
 export const native = (window as unknown as { muzNative?: MuzNative }).muzNative ?? null
+
+/** The app's window can be seen (hidden in the tray, the page goes on as if it were). Always true in a browser. */
+export const windowShown = ref(true)
 
 export function connectNative() {
   if (!native) return
@@ -103,6 +111,31 @@ export function connectNative() {
     )
   }
 
+  // its bars moving with the music: worked out here (a timer, not animation frames: this window may be
+  // hidden), only while the mini player can be seen and something plays
+  if (native.onWindows) {
+    const ui = useUi()
+    const mini = ref(false)
+    native.onWindows((w) => {
+      windowShown.value = w.main
+      mini.value = w.mini
+    })
+    const meter = new Meter()
+    let timer: number | undefined
+    let last = 0
+    const tick = () => {
+      const now = performance.now()
+      const look = ui.playerPrefs.spectrum
+      const on = look !== 'off' && mini.value && meter.step(24, Math.min(0.1, (now - last) / 1000))
+      last = now
+      if (on) return native.bars!({ look, colors: ui.playerPrefs.spectrumColor === 'cover' ? null : barColors(ui.playerPrefs.spectrumColor, 24, ''), bars: meter.bars.map((x) => Math.round(x * 100) / 100) })
+      native.bars!(null)
+      window.clearInterval(timer)
+      timer = undefined
+    }
+    watch(() => [player.playing, mini.value, ui.playerPrefs.spectrum, ui.playerPrefs.spectrumColor], () => (timer ??= window.setInterval(tick, 33)), { immediate: true })
+  }
+
   // its colours: the theme's, read off the page once the theme is applied
   if (native.theme) {
     const ui = useUi()
@@ -110,8 +143,11 @@ export function connectNative() {
       const css = getComputedStyle(document.documentElement)
       const colors: Record<string, string> = {}
       for (const k of ['bg', 'surface', 'surface-2', 'ink', 'muted', 'line', 'accent']) colors[k] = css.getPropertyValue(`--color-${k}`).trim()
+      // music on: the playing song's cover colours instead (Settings → player), here and in the lyrics window
+      const p = ui.coverPalette
+      if (p) Object.assign(colors, { bg: p.solid, surface: p.raised, 'surface-2': p.raised, ...(p.light ? { ink: '#111113', muted: '#6b6b74', line: '#e4e4e7' } : { ink: '#ffffff', muted: 'rgb(255 255 255 / 0.72)', line: 'rgb(255 255 255 / 0.14)' }), accent: p.accent })
       native.theme!(colors)
     }
-    watch(() => ui.theme, () => window.setTimeout(sendTheme, 50), { immediate: true })
+    watch(() => [ui.theme, ui.coverPalette], () => window.setTimeout(sendTheme, 50), { immediate: true })
   }
 }

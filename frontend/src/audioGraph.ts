@@ -138,8 +138,8 @@ export function readSpectrum(): { db: Float32Array; rate: number } | null {
   if (!analyser) {
     // beside the way to the speakers, not in it: the sound itself is as it was
     analyser = ctx.createAnalyser()
-    analyser.fftSize = 4096
-    analyser.smoothingTimeConstant = 0.5
+    analyser.fftSize = 2048
+    analyser.smoothingTimeConstant = 0.3
     filters[filters.length - 1].connect(analyser)
     levels = new Float32Array(analyser.frequencyBinCount)
   }

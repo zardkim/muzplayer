@@ -143,7 +143,7 @@
   color-scheme: light;
 }
 
-/* The PC player's page in the cover's colours (App.vue, coverPalette.ts): light text on a dark
+/* PC: the window in the cover's colours while music is on (App.vue, coverPalette.ts): light text on a dark
    background in every theme; panels are see-through, sheets over them solid. */
 .cover-lit {
   --color-bg: var(--cover-solid);
@@ -167,6 +167,24 @@
   --glass-shadow: 0 8px 28px rgb(0 0 0 / 0.4);
   color: var(--color-ink);
   color-scheme: dark;
+}
+/* a white cover: a white page, dark text */
+.cover-lit.cover-light {
+  --color-surface: rgb(17 17 19 / 0.045);
+  --color-surface-2: rgb(17 17 19 / 0.085);
+  --color-line: rgb(17 17 19 / 0.1);
+  --color-line-strong: rgb(17 17 19 / 0.2);
+  --color-ink: #111113;
+  --color-muted: #6b6b74;
+  --color-subtle: #a1a1aa;
+  --color-accent-soft: rgb(17 17 19 / 0.07);
+  --color-danger: #c8261d;
+  --color-on-ink: #ffffff;
+  --color-on-new: #ffffff;
+  --color-soft: #52525b;
+  --glass-bg: rgb(255 255 255 / 0.86);
+  --glass-shadow: 0 8px 24px rgb(17 17 19 / 0.12);
+  color-scheme: light;
 }
 /* registered as colours, so one song's turn into the next one's */
 @property --cover-top {

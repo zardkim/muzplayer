@@ -3,6 +3,8 @@ import { computed, ref, watch } from 'vue'
 import { useI18n } from 'vue-i18n'
 import { Ellipsis, FastForward, Heart, Infinity as Endless, List, MessageSquareQuote, MonitorPlay, Pause, Play, Repeat, Repeat1, Rewind, Shuffle, Volume, Volume2 } from '@lucide/vue'
 import { coverShades } from '../coverColor'
+import { coverPalette } from '../coverPalette'
+import { appConfig } from '../config'
 import { codec, duration } from '../format'
 import { errorMessage } from '../i18n'
 import { isIos } from '../pwa'
@@ -17,6 +19,8 @@ import LyricsPanel from './LyricsPanel.vue'
 import PlayerMenu from './PlayerMenu.vue'
 import QueueList from './QueueList.vue'
 import SeekBar from './SeekBar.vue'
+import SpectrumBars from './SpectrumBars.vue'
+import SpectrumPicker from './SpectrumPicker.vue'
 import SpeedButton from './SpeedButton.vue'
 import Marquee from './Marquee.vue'
 
@@ -41,16 +45,21 @@ function show(f: 'cover' | 'lyrics' | 'queue') {
 }
 
 // the background: the cover's top and bottom colours (style.css fades from one song's to the next)
+const coverTint = ref('') // the cover's own colour, light enough for the bars
 const shades = ref<{ top: string; bottom: string } | null>(null)
 watch(
   () => [player.current?.album_id, player.current?.cover_v, player.current?.has_cover] as const,
   async ([albumId, v, hasCover]) => {
     const found = albumId && hasCover ? await coverShades(albumId, v) : null
-    if (player.current?.album_id === albumId) shades.value = found
+    const bright = albumId && hasCover ? (await coverPalette(albumId, v))?.bright : null
+    if (player.current?.album_id === albumId) [shades.value, coverTint.value] = [found, bright ?? '']
   },
   { immediate: true },
 )
 const background = computed(() => (shades.value ? { '--np-top': shades.value.top, '--np-bottom': shades.value.bottom } : {}))
+
+// the bars (turned off: from Settings again)
+const barsShown = computed(() => appConfig.spectrum && ui.playerPrefs.spectrum !== 'off' && face.value !== 'queue')
 
 const lyricLine = computed(() => lyrics.line)
 const remaining = computed(() => Math.max(0, player.duration - (preview.value ?? player.currentTime)))
@@ -232,7 +241,11 @@ const repeatLabel = computed(() =>
       </div>
 
       <!-- where it is: elapsed, the file's format (and speed), what is left -->
-      <div class="mt-5 flex-none">
+      <div v-if="barsShown" class="mt-4 flex flex-none items-end gap-1">
+        <SpectrumBars v-if="ui.playerPrefs.spectrum !== 'off'" :look="ui.playerPrefs.spectrum" class="h-9 min-w-0 flex-1 text-white/85" :style="{ color: coverTint }" />
+        <SpectrumPicker up class="-mr-2" :style="{ '--bars-own': coverTint || undefined }" />
+      </div>
+      <div class="flex-none" :class="barsShown ? 'mt-2' : 'mt-5'">
         <SeekBar :value="player.currentTime" :max="player.duration" :label="t('player.seek')" @change="player.seek" @preview="(v) => (preview = v)" />
         <div class="-mt-0.5 flex items-center justify-between font-display text-[13px] tabular-nums text-soft">
           <span class="w-14">{{ duration(preview ?? player.currentTime) }}</span>

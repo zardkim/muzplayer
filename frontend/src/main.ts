@@ -41,6 +41,7 @@ async function start() {
   appConfig.youtubeSearch = !!config?.youtube_search
   appConfig.needsSetup = !!config?.needs_setup
   appConfig.transcode = !!config?.transcode
+  appConfig.spectrum = !!config?.spectrum
   appConfig.signup = config?.signup === 'approval' || config?.signup === 'open' ? config.signup : 'off'
   ;(window as unknown as { __MUZ_VERSION__?: string }).__MUZ_VERSION__ = config?.version
 

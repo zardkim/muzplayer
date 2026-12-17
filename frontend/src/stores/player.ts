@@ -558,8 +558,11 @@ export const usePlayer = defineStore('player', () => {
     const p = soundPrefs()
     setEq(p.eq ? (p.eqPreset === 'custom' ? p.eqGains : (EQ_PRESETS[p.eqPreset] ?? EQ_PRESETS.flat)) : EQ_PRESETS.flat)
   }
+  /** Where the song is right now (currentTime moves only a few times a second). */
+  const position = () => audio.currentTime
+
   /** The PC player's bars want to look at the sound: Web Audio from here on, as for the features
-   *  above. Never on iPhone (see audioGraph.ts). When refused, the bars just stay still. */
+   *  above. Never on iPhone (see audioGraph.ts). When refused, the bars use the server's levels, if any (spectrum.ts). */
   function needSpectrum() {
     if (isIos || graphActive() || mode.value !== 'music' || !activated()) return
     if (!ensureGraph(audio)) return
@@ -1406,6 +1409,7 @@ export const usePlayer = defineStore('player', () => {
     musicRate,
     playStarts,
     needSpectrum,
+    position,
     startStation,
     skipBack,
     skipForward,

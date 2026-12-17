@@ -5,6 +5,7 @@ import { AudioLines, BookHeadphones, Check, CheckCircle2, ChevronRight, Download
 import { api } from '../api'
 import { appConfig } from '../config'
 import { errorMessage } from '../i18n'
+import { SPECTRUM_COLORS } from '../spectrumColors'
 import { install, installPrompt, isAndroid, isIos, isStandalone, isWindows } from '../pwa'
 import { native } from '../native'
 import { appRelease, appUpdateAvailable, appUrl, checkAppUpdate, checking, checkResult, isMacApp, loadAppRelease, updateApp, updateFailed, updating } from '../appUpdate'
@@ -56,7 +57,8 @@ async function changePassword() {
 const counts = PREFETCH_COUNTS.map((n) => ({ value: n, label: n ? t('settings.songsN', n) : t('settings.off') }))
 const sizes = CACHE_SIZES.map((mb) => ({ value: mb, label: mb >= 1024 ? `${mb / 1024} GB` : `${mb} MB` }))
 const levelings = (['off', 'track', 'album'] as const).map((v) => ({ value: v, label: t(`settings.leveling_${v}`) }))
-const spectrums = (['dots', 'rainbow', 'off'] as const).map((v) => ({ value: v, label: t(`settings.spectrum_${v}`) }))
+const spectrums = (['dots', 'bars', 'off'] as const).map((v) => ({ value: v, label: t(`settings.spectrum_${v}`) }))
+const spectrumColors = SPECTRUM_COLORS.map((v) => ({ value: v, label: t(`spectrum.${v}`) }))
 const fades = CROSSFADES.map((s) => ({ value: s, label: s ? t('settings.seconds', { n: s }) : t('settings.off') }))
 const qualities = QUALITIES.map((q) => ({ value: q, label: q === 'orig' ? t('settings.quality_orig') : `${q} kbps` }))
 const albumEnds = (['radio', 'artist', 'stop'] as const).map((v) => ({ value: v, label: t(`settings.albumEnd_${v}`) }))
@@ -146,6 +148,7 @@ const aboutLinks = [
           class="flex min-h-[64px] items-center gap-4 border-b border-surface md:min-h-0 md:rounded-xl md:border-0 md:px-3 md:py-2.5"
           :class="shown === x.key ? 'md:bg-surface' : 'md:hover:bg-surface'"
           :aria-current="shown === x.key ? 'page' : undefined"
+          :data-tip="t(x.hint)"
         >
           <component :is="x.icon" :size="22" :stroke-width="1.4" class="flex-none text-muted" />
           <span class="flex min-w-0 flex-1 flex-col">
@@ -162,6 +165,7 @@ const aboutLinks = [
           <h2 class="hidden text-[22px] font-bold md:block">{{ t('settings.display') }}</h2>
           <h3 class="font-medium">{{ t('settings.theme') }}</h3>
           <ThemeSwitch />
+          <p v-if="ui.coverLit" class="text-[13px] font-light text-muted">{{ t('settings.themeCoverLit') }}</p>
           <h3 class="mt-2 font-medium">{{ t('settings.language') }}</h3>
           <LanguageSwitch />
           <div class="mt-2 flex flex-col divide-y divide-line">
@@ -189,7 +193,9 @@ const aboutLinks = [
           <div class="flex flex-col divide-y divide-line">
             <ToggleRow v-model="ui.playerPrefs.openOnPlay" :title="t('settings.openOnPlay')" :hint="t('settings.openOnPlayHelp')" />
             <div class="hidden md:block"><ToggleRow v-model="ui.playerPrefs.coverBackdrop" :title="t('settings.coverBackdrop')" :hint="t('settings.coverBackdropHelp')" /></div>
-            <div v-if="!isIos" class="hidden md:block"><SelectRow v-model="ui.playerPrefs.spectrum" :title="t('settings.spectrum')" :hint="t('settings.spectrumHelp')" :options="spectrums" /></div>
+            <div class="hidden md:block"><ToggleRow v-model="ui.playerPrefs.playerCards" :title="t('settings.playerCards')" :hint="t('settings.playerCardsHelp')" /></div>
+            <SelectRow v-if="appConfig.spectrum || !isIos" v-model="ui.playerPrefs.spectrum" :title="t('settings.spectrum')" :hint="t('settings.spectrumHelp')" :options="spectrums" />
+            <SelectRow v-if="appConfig.spectrum || !isIos" v-model="ui.playerPrefs.spectrumColor" :title="t('spectrum.color')" :options="spectrumColors" :disabled="ui.playerPrefs.spectrum === 'off'" />
             <ToggleRow v-model="ui.playerPrefs.startMinimized" :title="t('settings.startMinimized')" :hint="t('settings.startMinimizedHelp')" />
             <ToggleRow v-model="ui.playerPrefs.keepAwake" :title="t('settings.keepAwake')" :hint="t('settings.keepAwakeHelp')" />
             <ToggleRow v-model="ui.playerPrefs.musicSpeed" :title="t('settings.musicSpeed')" :hint="t('settings.musicSpeedHelp')" />

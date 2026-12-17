@@ -2,6 +2,7 @@
 import { computed, ref } from 'vue'
 import { useI18n } from 'vue-i18n'
 import { ChevronDown, MicVocal, PictureInPicture2, Square } from '@lucide/vue'
+import { appConfig } from '../config'
 import { native } from '../native'
 import { duration } from '../format'
 import { useLyrics } from '../stores/lyrics'
@@ -17,6 +18,7 @@ import PlayerIcons from './PlayerIcons.vue'
 import QueueIcon from './QueueIcon.vue'
 import SeekBar from './SeekBar.vue'
 import SkipIcon from './SkipIcon.vue'
+import SpectrumBars from './SpectrumBars.vue'
 import StationBadge from './StationBadge.vue'
 import VolumeControl from './VolumeControl.vue'
 import Marquee from './Marquee.vue'
@@ -29,6 +31,9 @@ const { t } = useI18n()
 const player = usePlayer()
 const lyrics = useLyrics()
 const ui = useUi()
+
+// bars moving with the song (the PC player's page has its own, larger ones)
+const bars = computed(() => (appConfig.spectrum && ui.playerPrefs.spectrum !== 'off' ? ui.playerPrefs.spectrum : null))
 
 const preview = ref<number | null>(null)
 
@@ -109,6 +114,8 @@ const segPos = computed(() => Math.min(segLength.value, Math.max(0, player.bookP
       </span>
     </template>
     <template v-else-if="player.current">
+      <!-- behind the title and the buttons, faint (the glass is a layer of its own) -->
+      <SpectrumBars v-if="bars" small :look="bars" class="pointer-events-none absolute inset-x-7 bottom-[3px] -z-10 h-[46px] w-[calc(100%-3.5rem)] text-accent opacity-30" />
       <button
         type="button"
         class="flex min-w-0 flex-1 items-center gap-3 text-left"
@@ -211,6 +218,11 @@ const segPos = computed(() => Math.min(segLength.value, Math.max(0, player.bookP
       >{{ player.current.artist }}</RouterLink>
       <span v-else class="truncate text-[13px] font-light text-muted">{{ player.current.artist || t('common.unknownArtist') }}</span>
     </div>
+    <template v-if="bars && $route.name !== 'playing'">
+      <SpectrumBars small :look="bars" class="hidden h-8 w-28 flex-none text-accent xl:block" />
+      <!-- narrow PC windows: no room beside the title, so behind it all, as on the phone -->
+      <SpectrumBars small :look="bars" class="pointer-events-none absolute inset-x-9 bottom-1 -z-10 h-14 w-[calc(100%-4.5rem)] text-accent opacity-30 xl:hidden" />
+    </template>
     <LikeButton :track="player.current" :size="20" box="size-10" />
     <div class="flex items-center">
       <button type="button" class="grid size-11 place-items-center" :aria-label="t('player.prev')" @click="player.prev()"><PlayerIcons name="prev" :stroke="1.3" /></button>
@@ -225,7 +237,7 @@ const segPos = computed(() => Math.min(segLength.value, Math.max(0, player.bookP
         <SeekBar :value="player.currentTime" :max="player.duration" :label="t('player.seek')" @change="player.seek" @preview="(v) => (preview = v)" />
         <span class="w-9">{{ duration(player.duration) }}</span>
       </div>
-      <span class="text-center font-display text-xs text-muted xl:hidden">{{ duration(preview ?? player.currentTime) }} / {{ duration(player.duration) }}</span>
+      <span class="hidden whitespace-nowrap text-center font-display text-xs text-muted lg:inline xl:hidden">{{ duration(preview ?? player.currentTime) }} / {{ duration(player.duration) }}</span>
     </div>
     <!-- narrow PC windows: the seek bar runs along the bottom edge instead -->
     <div class="absolute inset-x-10 -bottom-1.5 xl:hidden">

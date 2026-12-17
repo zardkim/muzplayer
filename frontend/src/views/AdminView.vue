@@ -405,6 +405,7 @@ const cardField = field.replace('bg-surface', 'bg-bg') // inputs on the grey imp
         class="flex min-h-[64px] items-center gap-4 border-b border-surface md:min-h-0 md:rounded-xl md:border-0 md:px-3 md:py-2.5"
         :class="[shown === x.key ? 'md:bg-surface' : 'md:hover:bg-surface', x.key === 'logs' ? 'md:mt-3 md:border-t md:border-line md:rounded-t-none md:pt-3.5' : '']"
         :aria-current="shown === x.key ? 'page' : undefined"
+        :data-tip="t(x.hint)"
       >
         <component :is="x.icon" :size="22" :stroke-width="1.4" class="flex-none text-muted" />
         <span class="flex min-w-0 flex-1 flex-col">

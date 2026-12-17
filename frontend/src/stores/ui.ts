@@ -1,5 +1,5 @@
 import { defineStore } from 'pinia'
-import { onScopeDispose, ref, watch } from 'vue'
+import { computed, onScopeDispose, ref, watch } from 'vue'
 import type { Track } from '../types'
 import type { Quality } from '../stream'
 
@@ -37,8 +37,10 @@ export interface PlayerPrefs {
   eqGains: number[] // dB per band (custom)
   quality: Quality // streaming quality on Wi-Fi (and on iPhone, which doesn't say); needs ffmpeg on the server
   qualityCellular: Quality // ... on mobile data (Android)
-  coverBackdrop: boolean // the PC player's page in the cover's colours
-  spectrum: 'dots' | 'rainbow' | 'off' // bars moving with the music on the PC player
+  coverBackdrop: boolean // PC: the window in the cover's colours while music is on
+  playerCards: boolean // the PC player's page: song, lyrics and queue each on a card with an edge; off: no cards, one open page
+  spectrum: 'dots' | 'bars' | 'off' // bars moving with the music on the players
+  spectrumColor: string // theirs: one of SPECTRUM_COLORS
   lyricsSize: number // index into LYRICS_SIZES
 }
 export const CROSSFADES = [0, 2, 4, 6, 8]
@@ -52,11 +54,16 @@ const PLAYER_PREFS: PlayerPrefs = {
   prefetchWifi: 3, prefetchCellular: 1, cacheMB: 512, autoplay: false, albumEnd: 'radio',
   showCodec: true, showQuality: true, showPopular: true,
   leveling: 'off', crossfade: 0, eq: false, eqPreset: 'flat', eqGains: [0, 0, 0, 0, 0, 0, 0, 0, 0, 0],
-  quality: 'orig', qualityCellular: 'orig', lyricsSize: 2, coverBackdrop: true, spectrum: 'dots',
+  quality: 'orig', qualityCellular: 'orig', lyricsSize: 2, coverBackdrop: true, playerCards: true, spectrum: 'dots', spectrumColor: 'cover',
 }
 
 export const SIDEBAR_MIN = 240 // px: the sidebar as it always was
 export const SIDEBAR_MAX = SIDEBAR_MIN * 1.5
+
+/** Options as kept by an earlier version, in today's terms (0.88.0: 'rainbow' was a look of its own). */
+export function upgradePrefs(p: Partial<PlayerPrefs>): Partial<PlayerPrefs> {
+  return (p.spectrum as string) === 'rainbow' ? { ...p, spectrum: 'bars', spectrumColor: 'rainbow' } : p
+}
 
 function loadPrefs(): { barHidden?: boolean; sidebarCollapsed?: boolean; sidebarWidth?: number; views?: Record<string, string>; theme?: string; appIcon?: string; player?: Partial<PlayerPrefs>; radio?: RadioMarks } {
   try {
@@ -126,7 +133,7 @@ export const useUi = defineStore('ui', () => {
   const sidebarWidth = ref(Math.min(SIDEBAR_MAX, Math.max(SIDEBAR_MIN, Number(prefs.sidebarWidth) || SIDEBAR_MIN)))
   const views = ref<Record<string, string>>(prefs.views ?? {})
   // colour theme; index.html applies the stored one before the first paint, this keeps it in step
-  const playerPrefs = ref<PlayerPrefs>({ ...PLAYER_PREFS, ...prefs.player })
+  const playerPrefs = ref<PlayerPrefs>({ ...PLAYER_PREFS, ...upgradePrefs(prefs.player ?? {}) })
   const radio = ref<RadioMarks>({ ...prefs.radio, recent: prefs.radio?.recent ?? [], favorites: prefs.radio?.favorites ?? [], hidden: prefs.radio?.hidden ?? [] })
   const theme = ref<Theme>((THEMES as readonly string[]).includes(prefs.theme ?? '') ? (prefs.theme as Theme) : 'default')
   watch(
@@ -171,11 +178,14 @@ export const useUi = defineStore('ui', () => {
   onScopeDispose(() => mq?.removeEventListener('change', onChange))
 
   // which side of the PC player is shown: lyrics or the queue
-  const coverLit = ref(false) // the page is in the cover's colours now (App.vue)
+  // the playing song's colours while they are shown (App.vue); lit: this window is in them now
+  const coverPalette = ref<import('../coverPalette').Palette | null>(null)
+  const coverLit = computed(() => wide.value && !!coverPalette.value)
+  const coverClass = computed(() => (!coverLit.value ? '' : coverPalette.value!.light ? 'cover-lit cover-light' : 'cover-lit'))
   const playerTab = ref<'lyrics' | 'queue'>('lyrics')
 
   return {
     radio, toast, notify, playerOpen, queueOpen, playlistPicker, lyricsOpen, libraryCheckedAt, videoTarget, lyricsTarget, lyricsAdmin, videoChanged, videoQueue, videoPick, thumbBust, inlineVideo, pip, videoLink, videoLinkTab, videoLinked,
-    barHidden, sidebarCollapsed, sidebarWidth, views, theme, appIcon, playerPrefs, wide, playerTab, coverLit,
+    barHidden, sidebarCollapsed, sidebarWidth, views, theme, appIcon, playerPrefs, wide, playerTab, coverPalette, coverLit, coverClass,
   }
 })
