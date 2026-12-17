@@ -180,12 +180,13 @@ export const useUi = defineStore('ui', () => {
   // which side of the PC player is shown: lyrics or the queue
   // the playing song's colours while they are shown (App.vue); lit: this window is in them now
   const coverPalette = ref<import('../coverPalette').Palette | null>(null)
-  const coverLit = computed(() => wide.value && !!coverPalette.value)
+  const coverAway = ref(false) // a page that keeps the theme's own colours (App.vue: audiobooks, music videos, radio)
+  const coverLit = computed(() => wide.value && !coverAway.value && !!coverPalette.value)
   const coverClass = computed(() => (!coverLit.value ? '' : coverPalette.value!.light ? 'cover-lit cover-light' : 'cover-lit'))
   const playerTab = ref<'lyrics' | 'queue'>('lyrics')
 
   return {
     radio, toast, notify, playerOpen, queueOpen, playlistPicker, lyricsOpen, libraryCheckedAt, videoTarget, lyricsTarget, lyricsAdmin, videoChanged, videoQueue, videoPick, thumbBust, inlineVideo, pip, videoLink, videoLinkTab, videoLinked,
-    barHidden, sidebarCollapsed, sidebarWidth, views, theme, appIcon, playerPrefs, wide, playerTab, coverPalette, coverLit, coverClass,
+    barHidden, sidebarCollapsed, sidebarWidth, views, theme, appIcon, playerPrefs, wide, playerTab, coverPalette, coverAway, coverLit, coverClass,
   }
 })

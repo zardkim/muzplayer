@@ -830,7 +830,7 @@
     "showVolume": "Show volume control",
     "showVolumeHelp": "Volume slider on the PC player bar.",
     "coverBackdrop": "Cover's colors as the background",
-    "coverBackdropHelp": "On a PC, every page takes the colors of the playing song's cover.",
+    "coverBackdropHelp": "On a PC, pages take the colors of the playing song's cover. Audiobooks, music videos and radio keep the theme.",
     "spectrum": "Bars that move with the music",
     "spectrumHelp": "The player and the mini player show the sound, from low to high notes, as bars.",
     "spectrum_dots": "Dots",

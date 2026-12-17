@@ -299,7 +299,10 @@ watch(
 // played (one only brought back from last time, not yet started, leaves the theme, but for its own
 // page); paused, it stays. The last song's stay until the next one's are known, so the one turns into
 // the other.
-const palette = computed(() => (ui.wide ? ui.coverPalette : null))
+const palette = computed(() => (ui.coverLit ? ui.coverPalette : null))
+// audiobooks, music videos and the radio aren't about the song playing: the theme's colours there
+const PLAIN_PAGES = ['books', 'book', 'videos', 'video-playlist', 'radio']
+watch(() => PLAIN_PAGES.includes(String(route.name)), (on) => (ui.coverAway = on), { immediate: true })
 let paletteFor = 0
 const played = ref(false)
 watch(() => player.playing && player.mode === 'music', (on) => on && (played.value = true), { immediate: true })
