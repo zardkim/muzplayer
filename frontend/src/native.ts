@@ -16,8 +16,10 @@ interface MuzNative {
   version: string
   arch?: string // since app 0.5.0: 'x64' | 'arm64' (which Mac zip its update takes)
   /** `cover` (a data: URL, for the mini player) comes only when it changes; older apps ignore it. */
-  state(s: { title: string; artist: string; playing: boolean; position: number; duration: number; cover?: string; video?: boolean }): void
+  state(s: { title: string; artist: string; playing: boolean; position: number; duration: number; cover?: string; video?: boolean; seekable?: boolean }): void
   onCommand(handler: (cmd: Command) => void): void
+  /** Since app 0.7.8: the mini player's time line was pressed (seconds, as `position` in state()). */
+  onSeek?(handler: (seconds: number) => void): void
   /** Since app 0.3.0 (a Mac: 0.5.0): downloads the installer (a Mac: the zip), installs it and restarts in the new version. */
   update?(url: string): Promise<{ ok: boolean; error?: string }>
   onUpdateProgress?(handler: (fraction: number) => void): void
@@ -83,11 +85,17 @@ export function connectNative() {
       playing: player.playing,
       position: book ? player.bookPos : player.currentTime,
       duration: live ? 0 : book ? book.duration ?? 0 : player.duration,
+      seekable: !live, // its time line can be pressed (onSeek)
       video: !!track?.has_video, // the mini player shows its music video button
       ...(cover ? { cover } : {}),
     })
     cover = undefined
   }
+  native.onSeek?.((seconds) => {
+    if (player.mode === 'live') return
+    player.seek(seconds)
+    send()
+  })
   // on every change of song or play state, and every second while it plays (the taskbar's progress,
   // and the mini player stays right even if a change got lost)
   watch(() => [player.mode, player.current?.id, player.station?.id, player.book?.id, player.chapter?.title, player.playing], () => (send(), loadCover()), { immediate: true })
