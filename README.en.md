@@ -25,15 +25,18 @@ muzplayer reads your NAS music folder as it is and shows it like a streaming app
 
 ## Features
 
-- **Library:** albums, artists, songs, covers, genres and folders; search (Korean initial-consonant search too); albums sorted into regular, unofficial, compilation and soundtrack; Hi-Res and Lossless badges
+- **Library:** albums, artists, songs, covers, genres and folders; search (Korean initial-consonant search too); albums sorted into regular, unofficial, compilation and soundtrack; Hi-Res and Lossless badges. Likes, ratings and history follow a file that is moved
+- **Now playing:** on a PC the whole window takes the colours of the playing song's cover, with bars that move with the music (two shapes, 12 colours)
 - **Player:** synced lyrics (.lrc or tags; otherwise looked up through external integrations), an admin lyrics manager, gapless preloading, crossfade, ReplayGain, 10-band EQ, streaming quality, offline downloads
-- **For you:** mixes, stations and radio (similar songs keep playing), smart playlists, likes and star ratings, copy or move between playlists
+- **For you:** mixes, stations, similar songs that keep playing, a wizard for smart playlists, random picks, likes and star ratings
+- **Playlists:** shared playlists, m3u / pls import and m3u8 export, copy or move between playlists
 - **Charts & themes:** weekly chart folders and themed collections shown as banners (optional AI banners)
 - **Radio:** Korean radio stations relayed live, with a frequency-dial tuner
-- **Music videos:** YouTube and NAS video files; extract the audio as m4a/mp3 with tags, cover and lyrics filled in
+- **Music videos:** YouTube and NAS video files, your own categories, picture-in-picture, AC-3 / DTS sound converted; extract the audio as m4a/mp3 with tags, cover and lyrics filled in
 - **Audiobooks:** chapters, speed, sleep timer, resume on any device, import from Audiobookshelf
 - **Multiple users:** per-account history, likes and playlists; sign-up approval; an admin page (scan, backup and restore, statistics)
 - **Everywhere:** install on phones (PWA) with lock-screen controls, any desktop browser, the Windows and Mac apps
+- **Remote playback:** from another device, Siri shortcuts, or assistants and scripts with an API token
 
 ## Screenshots
 
@@ -46,7 +49,7 @@ muzplayer reads your NAS music folder as it is and shows it like a streaming app
   </tr>
 </table>
 
-<img src="docs/screenshots/desktop-playing.jpg" alt="Desktop — now playing with lyrics and queue">
+<img src="docs/screenshots/desktop-playing.jpg" alt="Desktop — now playing: the cover's colours, moving bars, lyrics and queue">
 
 > Artists, songs, books, covers and lyrics in the screenshots are made up for the demo.
 
@@ -80,7 +83,7 @@ The four in **bold** must be set.
 | **`PUID`** / **`PGID`** | `1026` / `100` | The user the app runs as; it must be able to **read** your music. `id <user>` → `uid=1026(…) gid=100(users)` means `PUID=1026`, `PGID=100` |
 | **`HTTP_PORT`** | `18150` | Port to open: `http://<server>:18150`, or point your reverse proxy at it |
 | `MUZPLAYER_IMAGE` | `zardkim/muzplayer` | Image to run; change only for your own build |
-| `MUZPLAYER_VERSION` | `latest` | Image tag; pin a version like `0.69.2` to stay on it |
+| `MUZPLAYER_VERSION` | `latest` | Image tag; pin a version like `0.89.2` to stay on it |
 | `COOKIE_SECURE` | `true` | `true` behind HTTPS. **Set `false` when you open it as plain `http://IP:port`**, or sign-in won't stick |
 | `DEFAULT_LOCALE` | `ko` | Interface language when the browser doesn't choose: `ko` or `en` |
 | `TZ` | `Asia/Seoul` | Time zone (play history, statistics) |
@@ -182,23 +185,32 @@ Database migrations run by themselves when the app starts.
 
 ## Windows and Mac apps
 
-A desktop app that shows the server's own web player, and keeps playing with the window closed: tray (Mac: menu bar), global shortcuts, a mini player and in-app updates. Download it from the [releases](https://gitea.nurilab.pe.kr/nuricom/muzplayer-windows/releases).
+A desktop app that shows the server's own web player. Download it from the [releases](https://github.com/zardkim/muzplayer-app/releases/latest).
+
+<img src="docs/screenshots/desktop-mini.png" width="420" alt="Mini player and lyrics window">
+
+- **Keeps playing with the window closed:** tray (Mac: menu bar) and global shortcuts
+- **Mini player:** a small window above the others, with the time, a seek bar and the moving bars
+- **Lyrics window:** floating lyrics; lock, transparency, text size and highlight colour
+- **In-app updates**
+
+**Install**
 
 - **Windows:** run `muzplayer-<version>-x64.exe`. If "Windows protected your PC" appears, choose More info → Run anyway.
-- **Mac:** unzip `muzplayer-<version>-mac-x64.zip` (Intel) or `-mac-arm64.zip` (Apple silicon) and move `muzplayer.app` to Applications.
-  **Before the first launch**, run this once in Terminal. The app is unsigned (personal use), so without it macOS says it is "damaged" and won't open it.
+- **Mac:** open `muzplayer-<version>-mac-x64.dmg` (Intel) or `-mac-arm64.dmg` (Apple silicon) and drag `muzplayer` to Applications.
+  The app isn't notarized by Apple (personal use), so **before the first launch** run this once in Terminal (or use System Settings → Privacy & Security → Open Anyway).
 
   ```bash
-  xattr -cr /Applications/muzplayer.app                      # clear the downloaded-from-the-internet mark
-  codesign --force --deep -s - /Applications/muzplayer.app   # Apple silicon only: sign it on this Mac
+  xattr -cr /Applications/muzplayer.app
   ```
 
-  Later versions come through the app's Settings → Add to home screen → **Update now** (app 0.5.0 and later), with no commands needed.
+Later versions come through the notice in the sidebar, or Settings → About → **Check for updates**. Update the server before the app.
 
 ## Siri shortcuts
 
 "Hey Siri, 뮤즈 틀어줘" plays music from an iPhone, iPad, Mac, Apple Watch or HomePod. The sound comes from a device that has muzplayer open (the Windows / Mac app, or a browser or phone with remote playback turned on).
 The shortcuts are in Korean (their names are what you say to Siri): [clients/shortcuts](clients/shortcuts/README.md). Adding one asks for the server address, an API token (Settings → Integrations, **control**) and the device to play on (blank: the most recent). Needs server 0.85.9 or later.
+
 ## External services and trademarks
 
 - Album details, ratings, artist names and lyrics come from external integrations (LRCLIB, MusicBrainz, Wikidata and others); some of these are **unofficial integrations** that may stop working and are subject to each service's terms. Use them for personal, non-commercial purposes.

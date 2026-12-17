@@ -27,7 +27,7 @@ Safari로 서버를 열고 **파일 → Dock에 추가**를 누릅니다. Chrome
 
 ## 2. Mac 앱
 
-Windows 앱([[Windows 앱|Windows-앱]])과 같은 앱(`muzplayer-windows` 저장소)을 맥에서 빌드합니다. 서버의 웹 화면을 그대로 띄우고, 다음 기능을 더합니다.
+Windows 앱([[Windows 앱|Windows-앱]])과 같은 앱입니다. 서버의 웹 화면을 그대로 띄우고, 다음 기능을 더합니다.
 
 - **메뉴 막대:** 재생 중이면 아이콘 옆에 곡 이름이 보입니다. 메뉴로 재생·일시정지·다음·이전을 하고, 미니 플레이어, 서버 바꾸기, 로그인할 때 열기, 종료를 고릅니다.
 - **창을 닫아도 재생:** 빨간 버튼이나 ⌘W는 창만 숨깁니다. 끝내려면 ⌘Q나 메뉴 막대 → 종료를 씁니다. Dock 아이콘을 누르면 창이 다시 열립니다.
@@ -40,16 +40,18 @@ Windows 앱([[Windows 앱|Windows-앱]])과 같은 앱(`muzplayer-windows` 저�
   | ⌃⌥⌘M | 미니 플레이어 |
 
   ⌃⌥Space는 맥에서 입력 소스(한/영) 전환이라 피했습니다.
-- **미니 플레이어:** 늘 다른 창 위에 떠 있는 작은 창입니다. 커버, 곡, ⏮ ⏯ ⏭가 있습니다.
+- **미니 플레이어:** 늘 다른 창 위에 떠 있는 작은 창입니다. 커버, 곡, ⏮ ⏯ ⏭, 재생 시간과 진행바, 음악에 맞춰 움직이는 막대가 있습니다.
+  - 진행바를 누르거나 끌어서 위치를 옮깁니다(앱 0.7.8, 서버 0.89.2 이상).
+  - 색은 재생 중인 곡의 커버를 따릅니다.
   - 아무 데나 끌어다 둡니다. 커버를 누르면 플레이어 창이 열립니다.
   - 모든 데스크톱(Space)에서 보입니다.
-  - 커버는 서버 0.84 이상에서 보입니다.
+- **가사 창:** 미니 플레이어의 마이크 버튼으로 켜는, 따로 떠 있는 창입니다. 잠금·투명도·강조색 같은 설정은 [[Windows 앱|Windows-앱]]의 "가사 창"과 같습니다(메뉴 막대 → 가사 창, 또는 우클릭).
 - **로그인할 때 열기:** 맥을 켜면 창 없이 메뉴 막대에만 떠 있습니다.
 - 미디어 키와 제어 센터의 "지금 재생 중"도 동작합니다.
 
 ### 설치
 
-1. [muzplayer-windows 릴리즈](https://gitea.nurilab.pe.kr/nuricom/muzplayer-windows/releases)에서 맥에 맞는 dmg를 받습니다(앱 0.7.4부터).
+1. [릴리즈](https://github.com/zardkim/muzplayer-app/releases/latest)에서 맥에 맞는 dmg를 받습니다(앱 0.7.4부터).
    - 인텔 맥과 VM: `muzplayer-<버전>-mac-x64.dmg`
    - M 칩 맥: `muzplayer-<버전>-mac-arm64.dmg`
    - 내 맥이 어느 쪽인지는 애플 메뉴 → 이 Mac에 관하여의 "칩"(Apple M…)이나 "프로세서"(Intel)로 확인합니다.
@@ -65,9 +67,8 @@ Windows 앱([[Windows 앱|Windows-앱]])과 같은 앱(`muzplayer-windows` 저�
 5. Siri나 휴대폰에서 이 맥으로 틀 수 있습니다. 앱은 원격 재생 받기가 처음부터 켜져 있습니다(서버 0.85.9 이상; 설정 → 외부 연동 → 이 기기에서 원격 재생 받기).
    - 앱은 창을 닫아도 연결을 유지합니다. 그래서 늘 켜 두는 "소리 내는 기기"로 알맞습니다.
 
-**새 버전:** 앱 안의 설정 → 홈 화면에 추가에 "새 버전이 있습니다"가 뜨면 **지금 업데이트**를 누릅니다(앱 0.5.0부터).
+**새 버전:** 사이드바 계정 위에 알림이 뜨면 **지금 업데이트**를 누릅니다. 설정 → 버전 정보 → **업데이트 확인**으로 직접 확인할 수도 있습니다.
 - 앱이 이 맥에 맞는 zip을 받아 바꿔 넣고 다시 엽니다. 3의 명령도 앱이 알아서 하고, 설정과 로그인은 그대로 남습니다.
-- 0.4.x는 이 기능이 없으므로, 0.5.0은 한 번 위 1~3으로 직접 설치합니다.
 - 기록: `~/Library/Logs/muzplayer-update.log`
 
 ### 직접 빌드 (선택)
@@ -76,8 +77,8 @@ Windows 앱([[Windows 앱|Windows-앱]])과 같은 앱(`muzplayer-windows` 저�
 
 ```bash
 # Node.js가 없으면: https://nodejs.org 에서 LTS 설치(또는 brew install node)
-git clone https://gitea.nurilab.pe.kr/nuricom/muzplayer-windows.git
-cd muzplayer-windows
+git clone https://github.com/zardkim/muzplayer-app.git
+cd muzplayer-app
 npm ci
 npm start           # 바로 띄워 보기
 npm run dist:mac    # release/mac*/muzplayer.app 과 zip

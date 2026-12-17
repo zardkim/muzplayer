@@ -23,15 +23,18 @@ muzplayer는 NAS의 음악 폴더를 그대로 읽어 스트리밍 앱처럼 보
 
 ## 주요 기능
 
-- **라이브러리:** 앨범·아티스트·곡·커버곡·장르·폴더, 한글 초성 검색, 정규·비정규·컴필레이션·OST 자동 분류, Hi-Res·Lossless 표시
+- **라이브러리:** 앨범·아티스트·곡·커버곡·장르·폴더, 한글 초성 검색, 정규·비정규·컴필레이션·OST 자동 분류, Hi-Res·Lossless 표시. 파일을 옮겨도 좋아요·별점·기록이 이어짐
+- **재생 화면:** PC 화면이 재생 중인 곡의 커버 색으로 바뀌고, 음악에 맞춰 막대가 움직임(모양과 색 12가지 선택)
 - **플레이어:** 싱크 가사(.lrc·태그, 없으면 외부 연동으로 자동으로), 관리자 가사 관리, 끊김 없는 재생, 크로스페이드, ReplayGain, 10밴드 EQ, 스트리밍 품질 선택, 오프라인 저장
-- **나를 위한 음악:** 믹스, 스테이션·라디오(비슷한 곡 이어 듣기), 스마트 재생목록, 좋아요·별점, 플레이리스트 복사·이동
+- **나를 위한 음악:** 믹스, 스테이션, 비슷한 곡 이어 듣기, 마법사로 만드는 스마트 재생목록, 랜덤 추천, 좋아요·별점
+- **재생목록:** 공용 재생목록, m3u·pls 가져오기와 내보내기, 목록끼리 복사·이동
 - **차트·테마:** 주차별 차트 폴더와 테마 모음을 배너와 추천 줄로(AI 배너 선택)
 - **라디오:** 전국 라디오 방송을 실시간으로 중계, 주파수 다이얼 튜너
-- **뮤직 영상:** YouTube·NAS 영상 등록과 재생, 영상에서 음원 추출(m4a/mp3, 태그·커버·가사 자동)
+- **뮤직 영상:** YouTube·NAS 영상 등록과 재생, 분류 관리, PIP, AC-3·DTS 소리 변환, 영상에서 음원 추출(m4a/mp3, 태그·커버·가사 자동)
 - **오디오북:** 챕터·속도·취침 타이머, 기기를 바꿔도 이어 듣기, Audiobookshelf에서 가져오기
-- **여러 사용자:** 계정별 기록·좋아요·플레이리스트, 회원가입 승인, 관리자 화면(스캔·백업·복원·통계)
-- **어디서나:** 휴대폰 홈 화면에 설치(PWA)·잠금 화면 조작, PC 브라우저, [Windows 앱](https://github.com/zardkim/muzplayer/wiki/Windows-앱)·[Mac 앱](https://github.com/zardkim/muzplayer/wiki/macOS), 맥의 단축어·Siri·메뉴 막대
+- **여러 사용자:** 계정별 기록·좋아요·재생목록, 회원가입 승인, 관리자 화면(스캔·백업·복원·통계)
+- **어디서나:** 휴대폰 홈 화면에 설치(PWA)·잠금 화면 조작, PC 브라우저, [Windows 앱](https://github.com/zardkim/muzplayer/wiki/Windows-앱)·[Mac 앱](https://github.com/zardkim/muzplayer/wiki/macOS)
+- **원격 재생:** 다른 기기, Siri 단축어, AI 비서·스크립트에서 API 토큰으로 조작([외부 연동](https://github.com/zardkim/muzplayer/wiki/외부-연동))
 
 자세한 설명은 [위키](https://github.com/zardkim/muzplayer/wiki)에 있습니다.
 
@@ -47,12 +50,12 @@ muzplayer는 NAS의 음악 폴더를 그대로 읽어 스트리밍 앱처럼 보
   <tr>
     <td align="center"><img src="docs/screenshots/mobile-radio.jpg" width="200" alt="라디오"><br>라디오</td>
     <td align="center"><img src="docs/screenshots/mobile-books.jpg" width="200" alt="오디오북"><br>오디오북</td>
-    <td align="center"><img src="docs/screenshots/mobile-playlists.jpg" width="200" alt="내 플레이리스트"><br>내 플레이리스트</td>
+    <td align="center"><img src="docs/screenshots/mobile-playlists.jpg" width="200" alt="내 재생목록"><br>내 재생목록</td>
     <td></td>
   </tr>
 </table>
 
-<img src="docs/screenshots/desktop-playing.jpg" alt="PC — 지금 재생 중(가사·대기열)">
+<img src="docs/screenshots/desktop-playing.jpg" alt="PC — 지금 재생 중(커버 색 배경, 움직이는 막대, 가사·대기열)">
 
 <details>
 <summary>PC 화면 더 보기</summary>
@@ -100,7 +103,7 @@ cp .env.example .env          # ← 설정 파일 이름은 반드시 .env (점�
 | **`PUID`** / **`PGID`** | `1026` / `100` | 앱을 실행할 사용자 번호. 음악 폴더를 **읽을 수 있는** 사용자로 정합니다. SSH에서 `id <사용자이름>` → `uid=1026(…) gid=100(users)`라면 `PUID=1026`, `PGID=100` |
 | **`HTTP_PORT`** | `18150` | 서버에서 열 포트. 브라우저는 `http://<서버 IP>:18150`, 역방향 프록시는 이 포트로 연결합니다 |
 | `MUZPLAYER_IMAGE` | `zardkim/muzplayer` | 실행할 이미지. 직접 빌드한 이미지를 쓸 때만 바꿉니다 |
-| `MUZPLAYER_VERSION` | `latest` | 이미지 태그. 특정 버전에 고정하려면 `0.69.2`처럼 적습니다 |
+| `MUZPLAYER_VERSION` | `latest` | 이미지 태그. 특정 버전에 고정하려면 `0.89.2`처럼 적습니다 |
 | `COOKIE_SECURE` | `true` | HTTPS(역방향 프록시) 뒤에서는 `true`. **`http://IP:포트`로 바로 접속해서 쓸 때는 `false`** — `true`면 http에서 로그인이 유지되지 않습니다 |
 | `DEFAULT_LOCALE` | `ko` | 브라우저가 언어를 정하지 않았을 때의 화면 언어(`ko` / `en`) |
 | `TZ` | `Asia/Seoul` | 시간대(재생 기록·통계의 날짜) |
@@ -120,7 +123,7 @@ cp .env.example .env          # ← 설정 파일 이름은 반드시 .env (점�
 /volume1/docker/muzplayer/          ← MUZPLAYER_DIR
 ├── docker-compose.yml
 ├── .env
-├── app/            ← 커버 캐시, 변환 캐시, 관리자가 고른 가사(app/lrc) (자동 생성)
+├── app/            ← 커버·변환·막대 분석 캐시, 관리자가 고른 가사(app/lrc) (자동 생성)
 ├── conf/           ← 앱에서 바꾼 설정·API 키 (자동 생성)
 ├── db/             ← 데이터베이스 (자동 생성)
 └── library/        ← 앱에는 읽기 전용으로 연결됨
@@ -204,7 +207,7 @@ docker compose logs --tail 20 app      # "Uvicorn running" 이 보이면 준비 
 5. (선택) 관리자 화면 → **외부 서비스 키**에 YouTube 검색 키나 AI(Gemini·OpenAI) 키를 넣습니다.
 
 - 휴대폰: Safari → 공유 → **홈 화면에 추가** / Chrome → **앱으로 설치**
-- 밖에서 쓰려면 HTTPS 역방향 프록시(Synology 역방향 프록시, Nginx Proxy Manager 등)로 `http://<서버>:18150`에 연결하고 `COOKIE_SECURE=true`로 둡니다.
+- 밖에서 쓰려면 HTTPS 역방향 프록시(Synology 역방향 프록시, Nginx Proxy Manager 등)로 `http://<서버>:18150`에 연결하고 `COOKIE_SECURE=true`로 둡니다. 원격 재생과 Siri를 쓰려면 프록시에서 **WebSocket**도 켭니다.
 - **Portainer:** 스택 → 추가 → `docker-compose.yml` 내용을 붙여 넣고, `.env`의 각 줄을 **Environment variables**에 넣은 뒤 **Deploy the stack**. 폴더 만들기와 마운트(3단계)는 똑같이 먼저 해 둡니다.
 
 ## 업데이트
@@ -217,19 +220,26 @@ DB 변경은 앱이 시작할 때 자동으로 적용됩니다. 버전별로 따
 
 ## Windows·Mac 앱
 
-서버의 웹 화면을 그대로 띄우는 데스크톱 앱입니다. 창을 닫아도 재생하고, 트레이(맥: 메뉴 막대), 전역 단축키, 미니 플레이어, 앱 안에서 업데이트를 지원합니다.
-[릴리즈](https://gitea.nurilab.pe.kr/nuricom/muzplayer-windows/releases)에서 받습니다.
+서버의 웹 화면을 그대로 띄우는 데스크톱 앱입니다. [릴리즈](https://github.com/zardkim/muzplayer-app/releases/latest)에서 받습니다.
+
+<img src="docs/screenshots/desktop-mini.png" width="420" alt="미니 플레이어와 가사 창">
+
+- **창을 닫아도 재생:** 트레이(맥: 메뉴 막대)와 전역 단축키로 조작
+- **미니 플레이어:** 늘 위에 떠 있는 작은 창. 재생 시간과 진행바(눌러서 위치 이동), 움직이는 막대
+- **가사 창:** 따로 떠 있는 가사. 잠금·투명도·글자 크기·강조색 설정
+- **앱 안에서 업데이트**
+
+**설치**
 
 - **Windows:** `muzplayer-<버전>-x64.exe`를 실행합니다. "Windows의 PC 보호" 창이 뜨면 추가 정보 → 실행을 누릅니다.
-- **Mac:** `muzplayer-<버전>-mac-x64.zip`(인텔) 또는 `-mac-arm64.zip`(M 칩)을 받아 풀고, `muzplayer.app`을 응용 프로그램 폴더로 옮깁니다.
-  **처음 실행하기 전에** 터미널에서 한 번 실행합니다. 서명하지 않은 개인용 앱이라, 이렇게 하지 않으면 "손상되었습니다"라며 열리지 않습니다.
+- **Mac:** `muzplayer-<버전>-mac-x64.dmg`(인텔) 또는 `-mac-arm64.dmg`(M 칩)를 열고, `muzplayer`를 Applications로 끌어 놓습니다.
+  Apple 인증을 받지 않은 개인용 앱이라, **처음 실행하기 전에** 터미널에서 한 번 실행합니다(또는 시스템 설정 → 개인정보 보호 및 보안 → 그래도 열기).
 
   ```bash
-  xattr -cr /Applications/muzplayer.app                      # 인터넷에서 받은 표시 지우기
-  codesign --force --deep -s - /Applications/muzplayer.app   # M 칩 맥만: 이 맥에서 서명
+  xattr -cr /Applications/muzplayer.app
   ```
 
-  한 번 설치한 뒤의 새 버전은 앱의 설정 → 홈 화면에 추가 → **지금 업데이트**로 받습니다(앱 0.5.0부터). 이때는 위 명령이 필요 없습니다.
+새 버전은 사이드바의 업데이트 알림이나 설정 → 버전 정보 → **업데이트 확인**에서 받습니다. 앱보다 서버를 먼저 업데이트하는 것이 좋습니다.
 
 자세한 사용법: 위키 [Windows 앱](https://github.com/zardkim/muzplayer/wiki/Windows-앱) · [macOS](https://github.com/zardkim/muzplayer/wiki/macOS)
 
@@ -254,6 +264,7 @@ DB 변경은 앱이 시작할 때 자동으로 적용됩니다. 버전별로 따
 | [설치](https://github.com/zardkim/muzplayer/wiki/설치) | 폴더 구조, `.env` 전체, Synology·Portainer, 처음 설정 |
 | [라이브러리](https://github.com/zardkim/muzplayer/wiki/라이브러리) | 폴더 종류, 태그 규칙, 가사·아티스트 사진, 스캔 |
 | [기능](https://github.com/zardkim/muzplayer/wiki/기능) | 전체 기능 설명 |
+| [외부 연동](https://github.com/zardkim/muzplayer/wiki/외부-연동) | 원격 재생, Siri·AI 비서·스크립트용 API 토큰 |
 | [백업과 복구](https://github.com/zardkim/muzplayer/wiki/백업과-복구) | 앱 백업·복원, 명령으로 백업 |
 | [개발](https://github.com/zardkim/muzplayer/wiki/개발) | 직접 빌드, 로컬 개발, 테스트 |
 
