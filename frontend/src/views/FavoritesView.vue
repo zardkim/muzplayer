@@ -11,6 +11,7 @@ import AlbumGrid from '../components/AlbumGrid.vue'
 import PageHeader from '../components/PageHeader.vue'
 import PlayActions from '../components/PlayActions.vue'
 import TrackList from '../components/TrackList.vue'
+import LoadingIndicator from '../components/LoadingIndicator.vue'
 
 // Liked songs, albums and music videos (?tab=videos opens on the videos: My Music links there).
 const { t } = useI18n()
@@ -24,15 +25,18 @@ const TABS = ['songs', 'albums', 'videos'] as const
 const tab = ref<(typeof TABS)[number]>((TABS as readonly string[]).includes(String(route.query.tab)) ? (route.query.tab as (typeof TABS)[number]) : 'songs')
 const counts = computed(() => ({ songs: items.value.length, albums: albums.value.length, videos: videos.value.length }))
 onMounted(async () => {
-  const [songs, liked, vids] = await Promise.all([
-    api<{ items: Track[] }>('/favorites'),
-    api<{ items: Album[] }>('/favorites/albums').catch(() => ({ items: [] })),
-    api<{ items: VideoListItem[] }>('/videos?liked=true&limit=200').catch(() => ({ items: [] })),
-  ])
-  items.value = songs.items
-  albums.value = liked.items
-  videos.value = vids.items
-  loaded.value = true
+  try {
+    const [songs, liked, vids] = await Promise.all([
+      api<{ items: Track[] }>('/favorites'),
+      api<{ items: Album[] }>('/favorites/albums').catch(() => ({ items: [] })),
+      api<{ items: VideoListItem[] }>('/videos?liked=true&limit=200').catch(() => ({ items: [] })),
+    ])
+    items.value = songs.items
+    albums.value = liked.items
+    videos.value = vids.items
+  } finally {
+    loaded.value = true
+  }
 })
 
 function playVideos(start: number, shuffle = false) {
@@ -61,7 +65,8 @@ function liked(v: VideoListItem, on: boolean) {
         {{ t(`favorites.${k}`) }} {{ counts[k] }}
       </button>
     </div>
-    <template v-if="tab === 'videos'">
+    <LoadingIndicator v-if="!loaded" size="page" />
+    <template v-else-if="tab === 'videos'">
       <div v-if="videos.length" class="flex gap-2">
         <button type="button" class="flex h-10 items-center gap-1.5 rounded-full bg-ink px-4 text-[14px] text-on-ink" @click="playVideos(0)">
           <Play :size="15" fill="currentColor" />{{ t('videos.playAll') }}

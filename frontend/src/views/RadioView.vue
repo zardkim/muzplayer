@@ -16,6 +16,7 @@ import SectionTitle from '../components/SectionTitle.vue'
 import SelectPill from '../components/SelectPill.vue'
 import StationBadge from '../components/StationBadge.vue'
 import ViewToggle from '../components/ViewToggle.vue'
+import LoadingIndicator from '../components/LoadingIndicator.vue'
 
 // Korean radio, live (backend radio.py relays each station). Stations by region, as a list or as
 // cards with the logo large; the region and the view picked last are remembered. Anyone can add
@@ -252,6 +253,7 @@ function tune(s: RadioStation) {
     </div>
 
     <p v-if="error" class="font-light text-muted">{{ error }}</p>
+    <LoadingIndicator v-else-if="!stations.length" size="page" />
     <ul v-if="view === 'cover'" class="grid grid-cols-2 gap-x-3 gap-y-4 sm:grid-cols-3 lg:grid-cols-4 xl:grid-cols-5">
       <li v-for="s in shown" :key="s.id" class="relative" :class="isHidden(s) ? 'opacity-50' : ''">
         <button type="button" class="group flex w-full flex-col gap-2 text-left" :aria-pressed="live?.id === s.id" @click="tune(s)">
@@ -300,7 +302,7 @@ function tune(s: RadioStation) {
         <label class="flex flex-col gap-1.5 text-[13px] text-muted">{{ t('radio.addUrl') }}<input v-model="form.url" type="url" required maxlength="2000" inputmode="url" autocapitalize="none" placeholder="https://" :class="field" /></label>
         <p class="text-[13px] font-light leading-relaxed text-muted">{{ t('radio.addHelp') }}</p>
         <p v-if="formError" role="alert" class="text-[13px] text-danger">{{ formError }}</p>
-        <button type="submit" class="mt-1 h-12 rounded-full bg-ink text-on-ink disabled:opacity-50" :disabled="saving">{{ saving ? t('common.loading') : t('radio.addSave') }}</button>
+        <button type="submit" class="mt-1 h-12 rounded-full bg-ink text-on-ink disabled:opacity-50" :disabled="saving"><LoadingIndicator v-if="saving" size="inline" /><template v-else>{{ t('radio.addSave') }}</template></button>
       </form>
     </BaseModal>
   </div>

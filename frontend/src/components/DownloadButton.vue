@@ -5,6 +5,7 @@ import { CircleCheck, Download } from '@lucide/vue'
 import { errorMessage } from '../i18n'
 import { canSave, offline, removeList, saveList, savedList, type SavedList } from '../offline'
 import { useUi } from '../stores/ui'
+import LoadingIndicator from './LoadingIndicator.vue'
 
 // Saves an album or playlist on this device for offline listening (offline.ts); tapping a saved
 // one offers to remove it. Hidden where saving can't work (no https).
@@ -42,7 +43,7 @@ async function tap() {
     @click="tap"
   >
     <template v-if="progress">
-      <span class="size-4 animate-spin rounded-full border-2 border-line-strong border-t-ink" />
+      <LoadingIndicator size="bars" />
       <span class="font-display">{{ progress.done }}/{{ progress.total }}</span>
     </template>
     <template v-else>

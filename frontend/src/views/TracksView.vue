@@ -16,6 +16,7 @@ import LoadMore from '../components/LoadMore.vue'
 import { useUi } from '../stores/ui'
 import { useListSearch } from '../listSearch'
 import type { ViewMode } from '../types'
+import LoadingIndicator from '../components/LoadingIndicator.vue'
 
 const { t } = useI18n()
 const route = useRoute()
@@ -77,6 +78,7 @@ const sorts = [
     </div>
     <ViewToggle page="tracks" fallback="list" class="flex-none" />
     </div>
+    <LoadingIndicator v-if="loading && !items.length" size="page" />
     <p v-if="!loading && !items.length && q.trim()" class="font-light text-muted">{{ t('search.noResults') }}</p>
     <p v-else-if="!loading && !items.length && covers" class="font-light text-muted">{{ t('covers.empty') }}</p>
     <TrackList v-if="view === 'list'" :tracks="items" />

@@ -10,6 +10,7 @@ import ChartGrid from '../components/ChartGrid.vue'
 import PageHeader from '../components/PageHeader.vue'
 import SharedPlaylists from '../components/SharedPlaylists.vue'
 import SectionTitle from '../components/SectionTitle.vue'
+import LoadingIndicator from '../components/LoadingIndicator.vue'
 
 // Charts and themes: featured banners (what came in lately first), what came in lately, then
 // a row per chart source, today's themes and a row per theme category.
@@ -62,5 +63,6 @@ onMounted(async () => {
       </section>
 
     </template>
+    <LoadingIndicator v-else size="page" />
   </div>
 </template>

@@ -1,6 +1,7 @@
 <script setup lang="ts">
 import { onActivated, onDeactivated, onMounted, onUnmounted, ref, watch } from 'vue'
 import { useI18n } from 'vue-i18n'
+import LoadingIndicator from './LoadingIndicator.vue'
 
 // "More" under a list that comes page by page. `small`: inside a sheet. `auto`: the next page comes
 // by itself as the list's end scrolls near (the library's tabs); the button stays for a tap.
@@ -52,6 +53,6 @@ onUnmounted(stop)
     :disabled="loading"
     @click="emit('click')"
   >
-    {{ loading ? t('common.loading') : t('common.loadMore') }}
+    <LoadingIndicator v-if="loading" size="inline" /><template v-else>{{ t('common.loadMore') }}</template>
   </button>
 </template>

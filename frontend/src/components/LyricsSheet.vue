@@ -8,6 +8,7 @@ import type { Lyrics } from '../types'
 import BaseModal from './BaseModal.vue'
 import { useAuth } from '../stores/auth'
 import { useLyrics } from '../stores/lyrics'
+import LoadingIndicator from './LoadingIndicator.vue'
 
 // A song's lyrics from a list (ui.lyricsTarget), without playing it: the synced lines as text.
 // The song that is playing shows them in the player instead, in time.
@@ -36,7 +37,7 @@ onMounted(async () => {
   <BaseModal :title="t('lyricsSheet.title', { title: target.title })" @close="ui.lyricsTarget = null">
     <p class="-mt-2 mb-4 truncate text-[14px] font-light text-muted">{{ target.artist }}</p>
     <p v-if="error" class="text-[15px] text-danger" role="alert">{{ error }}</p>
-    <p v-else-if="!lyrics" class="text-[15px] text-muted" role="status">{{ t('common.loading') }}</p>
+    <LoadingIndicator v-else-if="!lyrics" />
     <template v-else-if="lyrics.synced?.length">
       <p class="mb-3 text-[12px] font-medium text-muted">{{ t('lyricsSheet.synced') }}</p>
       <ol class="flex flex-col gap-2 text-[17px] leading-snug">

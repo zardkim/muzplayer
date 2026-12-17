@@ -11,6 +11,7 @@ import LibraryHeader from '../components/LibraryHeader.vue'
 import PlayActions from '../components/PlayActions.vue'
 import TrackList from '../components/TrackList.vue'
 import { matches, useListSearch } from '../listSearch'
+import LoadingIndicator from '../components/LoadingIndicator.vue'
 
 // The music folder as scanned: subfolders, then the songs directly in this folder.
 // Each level is its own history entry (?path=), so back goes up one level.
@@ -64,6 +65,7 @@ const sub = computed(() => {
     </nav>
 
     <p v-if="error" class="text-danger">{{ error }}</p>
+    <LoadingIndicator v-else-if="!listing" size="page" />
     <p v-else-if="listing && !listing.folders.length && !listing.tracks.length" class="font-light text-muted">{{ t('folders.empty') }}</p>
     <p v-else-if="listing && !folders.length && !tracks.length" class="font-light text-muted">{{ t('search.noResults') }}</p>
 

@@ -11,6 +11,7 @@ import BookGrid from '../components/BookGrid.vue'
 import ChartGrid from '../components/ChartGrid.vue'
 import PageHeader from '../components/PageHeader.vue'
 import VideoCard from '../components/VideoCard.vue'
+import LoadingIndicator from '../components/LoadingIndicator.vue'
 
 // What was added lately: albums, audiobooks, music videos, charts and themes of the last week (or
 // a month, or three). Opening it counts as seeing what the bell had.
@@ -62,6 +63,7 @@ const more = (all: number | undefined, here: number) => (all && all > here ? t('
         @click="days = d"
       >{{ t(`news.span_${d}`) }}</button>
     </div>
+    <LoadingIndicator v-if="!loaded" size="page" />
     <p v-if="loaded && !shown?.total" class="font-light text-muted">{{ t('news.empty') }}</p>
 
     <section v-if="shown?.albums.length" class="flex flex-col gap-3">

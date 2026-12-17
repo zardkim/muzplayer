@@ -15,6 +15,7 @@ import PlayActions from '../components/PlayActions.vue'
 import TrackList from '../components/TrackList.vue'
 import SectionTitle from '../components/SectionTitle.vue'
 import Marquee from '../components/Marquee.vue'
+import LoadingIndicator from '../components/LoadingIndicator.vue'
 
 const props = defineProps<{ id: string }>()
 const { t } = useI18n()
@@ -124,4 +125,5 @@ function photoChanged() {
       <TrackList :tracks="artist.featured" show-album />
     </section>
   </div>
+  <LoadingIndicator v-else size="page" />
 </template>

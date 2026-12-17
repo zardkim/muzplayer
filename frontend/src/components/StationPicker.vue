@@ -8,6 +8,7 @@ import BaseModal from './BaseModal.vue'
 import CoverArt from './CoverArt.vue'
 import SearchField from './SearchField.vue'
 import PickRow from './PickRow.vue'
+import LoadingIndicator from './LoadingIndicator.vue'
 
 // What a station plays from (home → stations): an artist or an album (searched), a genre, a decade.
 const props = defineProps<{ kind: 'artist' | 'album' | 'genre' | 'decade' }>()
@@ -54,6 +55,7 @@ const searchable = computed(() => props.kind !== 'decade')
   <BaseModal :title="t(`stations.pick_${kind}`)" @close="emit('close')">
     <div class="flex flex-col gap-3">
       <SearchField v-if="searchable" v-model="q" large :placeholder="t('search.label')" />
+      <LoadingIndicator v-if="loading && !(artists.length || albums.length)" />
       <p v-if="!loading && !(artists.length || albums.length || shownGenres.length || decades.length)" class="text-[14px] text-muted">{{ t('search.noResults') }}</p>
       <ul class="flex flex-col" :class="loading ? 'opacity-60' : ''">
         <template v-if="kind === 'artist'">

@@ -7,6 +7,7 @@ import { errorMessage } from '../i18n'
 import { useUi } from '../stores/ui'
 import BaseModal from './BaseModal.vue'
 import SearchField from './SearchField.vue'
+import LoadingIndicator from './LoadingIndicator.vue'
 
 // Admin: tidy up duplicate artists or genres (backend merge.py). Suggested groups of look-alike
 // names, each with why (artists: the same Bugs artist, another name of it, spelling, brackets) and
@@ -37,7 +38,7 @@ async function load() {
   loaded.value = true
 }
 onMounted(() => {
-  load().catch((e) => ui.notify(errorMessage(e), true))
+  load().catch((e) => ui.notify(errorMessage(e), true)).finally(() => (loaded.value = true))
   if (props.kind === 'artist') api<{ auto_merge: boolean }>('/admin/artist-aliases').then((r) => (autoMerge.value = r.auto_merge)).catch(() => {})
 })
 async function setAutoMerge(on: boolean) {
@@ -160,6 +161,7 @@ const songs = (n: number) => t('common.tracks', n)
       <!-- suggestions -->
       <section class="flex flex-col gap-2.5">
         <h3 class="font-medium">{{ t('merge.suggested') }}<span v-if="groups.length" class="text-muted"> {{ groups.length }}</span></h3>
+        <LoadingIndicator v-if="!loaded" />
         <p v-if="loaded && !groups.length" class="text-[14px] font-light text-muted">{{ t('merge.none') }}</p>
         <div v-for="(g, gi) in groups" :key="g.items[0].id" class="flex flex-col gap-1 rounded-2xl border border-line p-3">
           <!-- why these were put together -->

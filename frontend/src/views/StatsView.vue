@@ -6,6 +6,7 @@ import { ChevronLeft } from '@lucide/vue'
 import { api } from '../api'
 import { errorMessage } from '../i18n'
 import PageHeader from '../components/PageHeader.vue'
+import LoadingIndicator from '../components/LoadingIndicator.vue'
 
 // Admin → statistics (backend stats.py): the library, the people, what was played in the last
 // 30 days, the disk this app uses, the audiobooks (listening) and the music videos. Headline numbers as tiles; one-series bars in the accent
@@ -135,7 +136,7 @@ const checks = computed(() => {
     <RouterLink to="/admin" class="-mb-4 flex items-center gap-1 self-start text-[14px] text-muted hover:text-ink max-md:hidden"><ChevronLeft :size="16" />{{ t('admin.title') }}</RouterLink>
     <PageHeader :title="t('stats.title')" />
     <p v-if="error" class="font-light text-muted">{{ error }}</p>
-    <p v-else-if="!s" class="font-light text-muted">{{ t('common.loading') }}</p>
+    <LoadingIndicator v-else-if="!s" size="page" />
     <template v-else>
       <!-- headline numbers -->
       <div class="grid grid-cols-3 gap-2 md:gap-3 xl:grid-cols-6">

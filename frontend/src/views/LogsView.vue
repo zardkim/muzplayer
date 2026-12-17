@@ -9,6 +9,7 @@ import PageHeader from '../components/PageHeader.vue'
 import LoadMore from '../components/LoadMore.vue'
 import ChoiceChip from '../components/ChoiceChip.vue'
 import SearchField from '../components/SearchField.vue'
+import LoadingIndicator from '../components/LoadingIndicator.vue'
 
 // Admin → log (backend activity.py): sign-ins, failed ones, and every change made on the admin
 // page, newest first; by kind, by person, or searched (name, detail, address).
@@ -114,6 +115,7 @@ const tone = (action: string) =>
     </div>
 
     <p v-if="error" class="text-danger" role="alert">{{ error }}</p>
+    <LoadingIndicator v-else-if="loading && !items.length" size="page" />
     <p v-else-if="!loading && !items.length" class="font-light text-muted">{{ t('logs.empty') }}</p>
 
     <ul class="flex flex-col" :class="loading ? 'opacity-60' : ''">

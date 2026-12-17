@@ -1124,6 +1124,10 @@
     "mixes": "Made for you"
   },
   "explore": {
+    "picks": "10 random picks",
+    "picksHelp": "Songs picked at random from your library. Tap one you like to play it.",
+    "otherPicks": "Other songs",
+    "picking": "Picking songs…",
     "title": "Explore",
     "genres": "Genres",
     "artists": "Artists"
@@ -1351,6 +1355,10 @@
     "next": "Next"
   },
   "smart": {
+    "making": "Making your smart playlist…",
+    "saving": "Saving…",
+    "loading": "Loading the smart playlist…",
+    "picking": "Picking songs…",
     "refresh": "Pick songs again",
     "picked": "picked {ago}",
     "exclude": "Not in my smart playlists",

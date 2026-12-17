@@ -18,6 +18,7 @@ import SelectPill from '../components/SelectPill.vue'
 import { useUi } from '../stores/ui'
 import { aliasHit, useListSearch } from '../listSearch'
 import { vLongPress } from '../longPress'
+import LoadingIndicator from '../components/LoadingIndicator.vue'
 
 const { t } = useI18n()
 const auth = useAuth()
@@ -125,6 +126,7 @@ function reload() {
       </nav>
     </div>
     <PickBar v-if="picking" :count="picked.length" @cancel="stopPicking" @merge="choosing = true" />
+    <LoadingIndicator v-if="loading && !items.length" size="page" />
     <p v-if="!loading && !items.length && q.trim()" class="font-light text-muted">{{ t('search.noResults') }}</p>
     <ul
       v-if="view !== 'list'"

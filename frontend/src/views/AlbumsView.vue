@@ -14,6 +14,7 @@ import { useUi } from '../stores/ui'
 import { useListSearch } from '../listSearch'
 import { rememberAlbums } from '../albumNav'
 import type { ViewMode } from '../types'
+import LoadingIndicator from '../components/LoadingIndicator.vue'
 
 const { t } = useI18n()
 const route = useRoute()
@@ -80,6 +81,7 @@ const sorts = [
       <SelectPill :model-value="kind" :label="t('common.kind')" :icon="LayoutGrid" :options="kinds.map((k) => ({ value: k.key, label: t(k.label) }))" @update:model-value="(k) => router.replace({ query: { ...route.query, kind: k || undefined } })" />
       <SelectPill :model-value="sort" :label="t('common.sort')" :icon="ArrowDownUp" :options="sorts.map((s) => ({ value: s.key, label: t(s.label) }))" @update:model-value="(s) => router.replace({ query: { ...route.query, sort: s } })" />
     </div>
+    <LoadingIndicator v-if="loading && !items.length" size="page" />
     <p v-if="!loading && !items.length" class="font-light text-muted">{{ q.trim() ? t('search.noResults') : t('albums.empty') }}</p>
     <AlbumGrid :albums="items" :mode="view" />
     <LoadMore v-if="items.length < total" auto :loading="loading" @click="load" />

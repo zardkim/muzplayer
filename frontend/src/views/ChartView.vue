@@ -14,6 +14,7 @@ import BannerSheet from '../components/BannerSheet.vue'
 import PlayActions from '../components/PlayActions.vue'
 import MetadataRefresh from '../components/MetadataRefresh.vue'
 import TrackList from '../components/TrackList.vue'
+import LoadingIndicator from '../components/LoadingIndicator.vue'
 
 const props = defineProps<{ id: string }>()
 const { t } = useI18n()
@@ -93,4 +94,5 @@ function applied(banner: CollectionBanner | null) {
     <TrackList :tracks="chart.tracks" ranked :discs="multiDisc" />
     <BannerSheet v-if="editing" :chart="chart" @close="editing = false" @applied="applied" />
   </div>
+  <LoadingIndicator v-else size="page" />
 </template>

@@ -7,6 +7,7 @@ import { errorMessage } from '../i18n'
 import { useUi } from '../stores/ui'
 import BaseModal from './BaseModal.vue'
 import SearchField from './SearchField.vue'
+import LoadingIndicator from './LoadingIndicator.vue'
 
 // Admin: the album's introduction (backend album_notes.py). The eztag album card in its folder,
 // or an album found on Bugs/Melon (as eztag's tag search does), or written by hand; looked at and
@@ -102,7 +103,7 @@ const provider = (s: string) => t(`notes.from_${s.split(':')[0]}`)
       <section class="flex flex-col gap-2.5">
         <h3 class="font-medium">{{ t('notes.search') }}</h3>
         <SearchField v-model="q" large :placeholder="t('notes.search')" @submit="search(q)" />
-        <p v-if="searching" class="text-[14px] font-light text-muted">{{ t('common.loading') }}</p>
+        <LoadingIndicator v-if="searching" />
         <p v-else-if="searched && !items.length" class="text-[14px] font-light text-muted">{{ t('notes.noResults') }}</p>
         <button
           v-for="x in items"
@@ -119,7 +120,7 @@ const provider = (s: string) => t(`notes.from_${s.split(':')[0]}`)
             <span class="truncate text-[13px] font-light text-muted">{{ x.artist }}<template v-if="x.year"> · {{ x.year }}</template></span>
           </span>
           <span class="flex-none rounded-full px-2 py-0.5 text-[11px] font-medium" :class="x.provider === 'melon' ? 'bg-[#00cd3c]/15 text-[#00a030]' : 'bg-[#ff3b28]/12 text-[#e0301e]'">
-            {{ loading === `${x.provider}:${x.id}` ? t('common.loading') : t(`notes.from_${x.provider}`) }}
+            <LoadingIndicator v-if="loading === `${x.provider}:${x.id}`" size="inline" /><template v-else>{{ t(`notes.from_${x.provider}`) }}</template>
           </span>
         </button>
         <p class="text-[12px] font-light text-muted">{{ t('notes.help') }}</p>

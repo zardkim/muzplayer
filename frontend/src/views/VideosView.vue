@@ -22,6 +22,7 @@ import YoutubeIcon from '../components/YoutubeIcon.vue'
 import VideoCard from '../components/VideoCard.vue'
 import ViewToggle from '../components/ViewToggle.vue'
 import LoadMore from '../components/LoadMore.vue'
+import LoadingIndicator from '../components/LoadingIndicator.vue'
 
 // Music videos: the YouTube videos added to songs and albums (album page, a song's menu) and the
 // video files an admin registered from the NAS (library/video), by kind. With every kind: the videos
@@ -202,6 +203,7 @@ function playAll(shuffle: boolean) {
     </div>
 
     <p v-if="error" class="font-light text-muted">{{ error }}</p>
+    <LoadingIndicator v-else-if="loading && !items.length" size="page" />
     <p v-else-if="!loading && !items.length" class="max-w-xl font-light leading-relaxed text-muted">{{ q.trim() ? t('search.noResults') : t('videos.pageEmpty') }}</p>
 
     <!-- every kind: the videos added last first -->

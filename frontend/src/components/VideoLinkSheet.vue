@@ -9,6 +9,7 @@ import BaseModal from './BaseModal.vue'
 import ChoiceChip from './ChoiceChip.vue'
 import CoverArt from './CoverArt.vue'
 import SearchField from './SearchField.vue'
+import LoadingIndicator from './LoadingIndicator.vue'
 
 // Linking a video (ui.videoLink) to its song or its album (ui.videoLinkTab): a keyword, the library's
 // songs or albums that match, one picked. A song is first searched for by the singer and song its
@@ -132,7 +133,7 @@ const pickAlbum = (a: Album) => link({ album_id: a.id }, t('videos.linkedToAlbum
       <SearchField v-model="keyword" large input-id="link-q" :placeholder="tab === 'album' ? t('videos.linkAlbumSearch') : t('videos.linkSearch')" @submit="search" />
       <p v-if="tab === 'track' && fellBack" class="text-[13px] text-muted" role="status">{{ t('videos.linkTried', fellBack) }}</p>
       <p v-if="error" class="text-[14px] text-danger" role="alert">{{ error }}</p>
-      <p v-else-if="busy && !results" class="text-[14px] text-muted" role="status">{{ t('common.loading') }}</p>
+      <LoadingIndicator v-else-if="busy && !results" />
       <p v-else-if="results && !results.length" class="text-[14px] text-muted">{{ t('videos.linkNone') }}</p>
       <ul v-if="tab === 'track' && tracks?.length" class="flex flex-col" :class="busy ? 'opacity-60' : ''">
         <li v-for="tr in tracks" :key="tr.id">

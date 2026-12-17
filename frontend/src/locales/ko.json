@@ -1124,6 +1124,10 @@
     "mixes": "나를 위한 믹스"
   },
   "explore": {
+    "picks": "랜덤 추천 10곡",
+    "picksHelp": "내 음악에서 무작위로 골랐습니다. 눌러서 들어 보세요.",
+    "otherPicks": "다른 곡 추천",
+    "picking": "추천할 곡을 고르는 중…",
     "title": "탐색",
     "genres": "장르",
     "artists": "아티스트"
@@ -1351,6 +1355,10 @@
     "next": "다음"
   },
   "smart": {
+    "making": "스마트 재생목록을 만드는 중…",
+    "saving": "저장하는 중…",
+    "loading": "스마트 재생목록을 불러오는 중…",
+    "picking": "곡을 고르는 중…",
     "refresh": "곡 다시 고르기",
     "picked": "{ago} 고름",
     "exclude": "스마트 재생목록에서 빼기",

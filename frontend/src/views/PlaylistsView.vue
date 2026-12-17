@@ -17,6 +17,7 @@ import SmartWizard from '../components/SmartWizard.vue'
 import BookGrid from '../components/BookGrid.vue'
 import type { Book, Playlist, VideoPlaylist } from '../types'
 import { youtubeThumb } from '../youtube'
+import LoadingIndicator from '../components/LoadingIndicator.vue'
 
 const { t } = useI18n()
 const library = useLibrary()
@@ -36,6 +37,8 @@ function smartClosed() {
 function smartSaved(p: Playlist) {
   const editing = !!smartEdit.value
   smartClosed()
+  // known at once: its page says it is a smart one while its songs are being picked
+  if (!editing) library.playlists.push(p)
   library.loadPlaylists().catch(() => {})
   if (!editing) router.push({ name: 'playlist', params: { id: p.id } })
 }
@@ -299,7 +302,7 @@ async function reload() {
 
     <!-- my audiobooks: being listened to, finished -->
     <template v-if="tab === 'books'">
-      <p v-if="!books" class="font-light text-muted">{{ t('common.loading') }}</p>
+      <LoadingIndicator v-if="!books" size="page" />
       <p v-else-if="!books.listening.length && !books.finished.length" class="font-light text-muted">{{ t('playlists.booksEmpty') }}</p>
       <template v-else>
         <section v-if="books.listening.length" class="flex flex-col gap-3.5">

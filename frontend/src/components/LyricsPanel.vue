@@ -7,6 +7,7 @@ import { coverWash } from '../coverColor'
 import { useLyrics } from '../stores/lyrics'
 import { usePlayer } from '../stores/player'
 import { LYRICS_SIZES, useUi } from '../stores/ui'
+import LoadingIndicator from './LoadingIndicator.vue'
 
 // Synced (LRC) lyrics follow playback: the current line is highlighted and kept in the
 // middle; tapping a line seeks there. Plain lyrics just scroll. `large`: the PC player; `bold`: the
@@ -65,7 +66,7 @@ watch(() => lyrics.lyrics, async () => {
     <!-- data-no-swipe: a swipe here scrolls the lyrics, it doesn't close the player (swipe.ts) -->
     <!-- lines fade out towards the top and bottom edges instead of running into what is around -->
     <div ref="box" data-no-swipe class="relative h-full overflow-y-auto overscroll-contain [mask-image:linear-gradient(to_bottom,transparent,black_14%,black_86%,transparent)] [scrollbar-width:none]" :class="[large ? 'px-8' : bold ? 'px-0' : 'px-6', lyrics.lyrics?.synced ? '' : 'py-10']">
-      <p v-if="lyrics.loading" class="pt-10 text-center text-[15px] text-muted">{{ t('player.lyricsLoading') }}</p>
+      <LoadingIndicator v-if="lyrics.loading" :label="t('player.lyricsLoading')" class="pt-10" />
       <p v-else-if="!lyrics.lyrics?.synced && !lyrics.lyrics?.plain" class="pt-10 text-center text-[15px] text-muted">{{ t('player.noLyrics') }}</p>
       <!-- synced: room above and below (a share of the panel's height) so the first and last lines can sit in the middle -->
       <template v-else-if="lyrics.lyrics.synced">

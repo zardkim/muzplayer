@@ -23,6 +23,7 @@ import VideoRow from '../components/VideoRow.vue'
 import PlayerIcons from '../components/PlayerIcons.vue'
 import SectionTitle from '../components/SectionTitle.vue'
 import ChoiceChip from '../components/ChoiceChip.vue'
+import LoadingIndicator from '../components/LoadingIndicator.vue'
 
 const { t } = useI18n()
 const auth = useAuth()
@@ -113,6 +114,7 @@ const tabs = computed(() => [
 
         <!-- quick list -->
         <section v-if="tab === 'recent'" class="flex flex-col gap-3.5">
+          <LoadingIndicator v-if="!loaded" />
           <p v-if="loaded && !recentAlbums.length" class="font-light text-muted">{{ t('home.nothingRecent') }}</p>
           <div v-for="tr in recentAlbums" :key="tr.id" class="flex items-center gap-3.5">
             <RouterLink :to="albumOf(tr) ? { name: 'album', params: { id: albumOf(tr)! } } : { name: 'history' }" class="flex min-w-0 flex-1 items-center gap-3.5">

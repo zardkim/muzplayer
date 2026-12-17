@@ -9,6 +9,7 @@ import { useLyrics } from '../stores/lyrics'
 import { usePlayer } from '../stores/player'
 import { useUi } from '../stores/ui'
 import BaseModal from './BaseModal.vue'
+import LoadingIndicator from './LoadingIndicator.vue'
 
 // Admins fix a song's lyrics (backend api/lyrics_admin.py): wrong ones, or out of time. Lyrics to
 // choose from come from AlSong (the file itself first), Bugs and LRCLIB; the one chosen (edited
@@ -145,7 +146,7 @@ const sourceName = (s: string | null | undefined) => (s && SOURCE_NAMES[s] ? (s 
 <template>
   <BaseModal wide :title="t('lyricsAdmin.title', { title: target.title })" @close="ui.lyricsAdmin = null">
     <p class="-mt-2 mb-4 truncate text-[14px] font-light text-muted">{{ target.artist }}</p>
-    <p v-if="!info" class="text-[15px] text-muted">{{ t('common.loading') }}</p>
+    <LoadingIndicator v-if="!info" />
     <div v-else class="flex flex-col gap-5">
       <!-- what plays now -->
       <p class="rounded-2xl bg-surface px-3.5 py-2.5 text-[14px]">

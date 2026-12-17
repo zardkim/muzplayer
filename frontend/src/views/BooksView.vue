@@ -10,6 +10,7 @@ import BookGrid from '../components/BookGrid.vue'
 import PageHeader from '../components/PageHeader.vue'
 import LoadMore from '../components/LoadMore.vue'
 import SectionTitle from '../components/SectionTitle.vue'
+import LoadingIndicator from '../components/LoadingIndicator.vue'
 
 const { t } = useI18n()
 const auth = useAuth()
@@ -95,6 +96,7 @@ const chips = computed(() =>
       </button>
     </div>
 
+    <LoadingIndicator v-if="!loaded" size="page" />
     <div v-if="loaded && !filtered && !total" class="rounded-2xl bg-surface p-8 text-center">
       <p class="font-medium">{{ t('books.empty') }}</p>
       <p v-if="auth.user?.is_admin" class="mt-2 text-sm">

@@ -22,6 +22,7 @@ import StarRating from '../components/StarRating.vue'
 import VideoRow from '../components/VideoRow.vue'
 import TrackList from '../components/TrackList.vue'
 import Marquee from '../components/Marquee.vue'
+import LoadingIndicator from '../components/LoadingIndicator.vue'
 
 const props = defineProps<{ id: string }>()
 const { t } = useI18n()
@@ -236,4 +237,5 @@ const multiDisc = computed(() => new Set(album.value?.tracks.map((x) => x.disc_n
     <ExtractTagSheet v-if="tagsOpen" :tracks="album.tracks.map((x) => ({ id: x.id, title: x.title }))" @close="tagsOpen = false" @saved="tagsSaved" />
     <AlbumNotesSheet v-if="notesOpen" :album-id="album.id" :text="album.description" :source="album.description_source" @close="notesOpen = false" @saved="notesSaved" />
   </div>
+  <LoadingIndicator v-else size="page" />
 </template>

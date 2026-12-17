@@ -18,6 +18,7 @@ import SmartRulesSheet from '../components/SmartRulesSheet.vue'
 import SmartWizard from '../components/SmartWizard.vue'
 import { ago } from '../format'
 import TrackList from '../components/TrackList.vue'
+import LoadingIndicator from '../components/LoadingIndicator.vue'
 
 const props = defineProps<{ id: string }>()
 const { t } = useI18n()
@@ -31,6 +32,8 @@ const newName = ref('')
 const editingRules = ref(false)
 const adding = ref(false) // the search-and-add sheet
 const smart = computed(() => playlist.value?.kind === 'smart')
+// before it is in: what the list of my playlists says it is
+const knownSmart = computed(() => library.playlists.some((p) => p.id === Number(props.id) && p.kind === 'smart'))
 const fromTaste = computed(() => smart.value && !!playlist.value?.rules?.profile) // made with the wizard
 const advanced = ref(false) // its rules themselves (SmartRulesSheet) rather than the wizard
 // songs copied or moved into another of my playlists: those picked in the list, else all (ticked in the sheet)
@@ -85,7 +88,8 @@ function rename() {
 function rulesSaved(_p: Playlist | null) {
   editingRules.value = false
   advanced.value = false
-  load()
+  refreshing.value = true
+  load().finally(() => (refreshing.value = false))
   library.loadPlaylists().catch(() => {})
 }
 
@@ -210,8 +214,9 @@ async function destroy() {
         <Trash2 :size="16" :stroke-width="1.4" />
       </button>
     </div>
-    <p v-if="!tracks.length" class="font-light text-muted">{{ smart ? t('common.empty') : t('playlists.emptyTracks') }}</p>
-    <TrackList :tracks="tracks" :editable="!smart && playlist.can_edit" :excludable="fromTaste && playlist.can_edit" @exclude="exclude" @remove="remove" @move="move" @transfer="(ix) => (transfer = ix.map((i) => playlist!.entries[i].entry_id!))" />
+    <LoadingIndicator v-if="refreshing" size="page" :label="t('smart.picking')" />
+    <p v-else-if="!tracks.length" class="font-light text-muted">{{ smart ? t('common.empty') : t('playlists.emptyTracks') }}</p>
+    <TrackList v-if="!refreshing" :tracks="tracks" :editable="!smart && playlist.can_edit" :excludable="fromTaste && playlist.can_edit" @exclude="exclude" @remove="remove" @move="move" @transfer="(ix) => (transfer = ix.map((i) => playlist!.entries[i].entry_id!))" />
     <!-- an imported file's songs not in the library (yet) -->
     <section v-if="playlist.can_edit && playlist.missing?.length" class="flex flex-col gap-2 rounded-2xl border border-line p-4">
       <div class="flex flex-wrap items-center gap-2">
@@ -268,4 +273,5 @@ async function destroy() {
       </form>
     </BaseModal>
   </div>
+  <LoadingIndicator v-else size="page" :label="knownSmart ? t('smart.loading') : undefined" />
 </template>

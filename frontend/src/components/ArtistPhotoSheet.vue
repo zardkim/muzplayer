@@ -7,6 +7,7 @@ import { errorMessage } from '../i18n'
 import { useUi } from '../stores/ui'
 import type { ArtistDetail, ArtistImageCandidate } from '../types'
 import BaseModal from './BaseModal.vue'
+import LoadingIndicator from './LoadingIndicator.vue'
 
 // Admin: pick the artist's photo from Melon, Bugs, Apple Music or Wikipedia (Korean, English), or remove it.
 const props = defineProps<{ artist: ArtistDetail }>()
@@ -66,7 +67,7 @@ async function remove() {
         <input v-model="q" maxlength="200" class="h-11 min-w-0 flex-1 rounded-full bg-surface px-4 text-[15px] outline-none focus:ring-2 focus:ring-ink" :aria-label="t('search.label')" />
         <button type="submit" class="grid size-11 flex-none place-items-center rounded-full bg-ink text-on-ink" :aria-label="t('search.label')"><Search :size="18" /></button>
       </form>
-      <p v-if="loading" class="text-[14px] text-muted">{{ t('common.loading') }}</p>
+      <LoadingIndicator v-if="loading" />
       <p v-else-if="error" class="text-[14px] text-danger">{{ error }}</p>
       <p v-else-if="!items.length" class="text-[14px] text-muted">{{ t('artists.photoNone') }}</p>
       <ul v-else class="grid grid-cols-2 gap-3 sm:grid-cols-3">

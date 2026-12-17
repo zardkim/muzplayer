@@ -12,6 +12,7 @@ import BookCover from '../components/BookCover.vue'
 import PlayerIcons from '../components/PlayerIcons.vue'
 import SectionTitle from '../components/SectionTitle.vue'
 import Marquee from '../components/Marquee.vue'
+import LoadingIndicator from '../components/LoadingIndicator.vue'
 
 const props = defineProps<{ id: string }>()
 const { t } = useI18n()
@@ -155,4 +156,5 @@ async function setFinished(finished: boolean) {
       </ol>
     </section>
   </div>
+  <LoadingIndicator v-else size="page" />
 </template>

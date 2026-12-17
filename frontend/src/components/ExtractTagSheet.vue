@@ -7,6 +7,7 @@ import { errorMessage } from '../i18n'
 import { useUi } from '../stores/ui'
 import BaseModal from './BaseModal.vue'
 import CoverArt from './CoverArt.vue'
+import LoadingIndicator from './LoadingIndicator.vue'
 
 // Admin: an extracted song's tags (backend extract.py), written into its file — which is renamed to
 // match (cover music/<artist>/<disc>-<track> <title>) and scanned in again, keeping its likes and
@@ -113,7 +114,7 @@ const input = 'h-10 w-full min-w-0 rounded-xl border border-line-strong bg-bg px
       <select v-if="tracks.length > 1" v-model="trackId" :class="input">
         <option v-for="x in tracks" :key="x.id" :value="x.id">{{ x.title }}</option>
       </select>
-      <p v-if="busy === 'load'" class="text-[14px] font-light text-muted">{{ t('common.loading') }}</p>
+      <LoadingIndicator v-if="busy === 'load'" />
       <template v-else-if="info">
         <div class="flex flex-wrap items-center gap-2">
           <span class="min-w-0 flex-1 truncate text-[12px] text-muted" :title="info.file_path">{{ info.file_path }}</span>

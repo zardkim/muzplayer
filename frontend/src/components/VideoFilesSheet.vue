@@ -9,6 +9,7 @@ import { type VideoFile, type VideoKind, type VideoListItem } from '../types'
 import { firstKind, kindKeys, kindName, loadVideoKinds } from '../videoKinds'
 import BaseModal from './BaseModal.vue'
 import VideoThumb from './VideoThumb.vue'
+import LoadingIndicator from './LoadingIndicator.vue'
 
 // Registering the video files the NAS keeps in library/video: each gets a kind (and a title,
 // the file name to begin with). The files not registered yet, the registered ones, or all (the
@@ -142,7 +143,7 @@ const size = (n: number) => (n >= 1e9 ? `${(n / 1e9).toFixed(1)} GB` : `${Math.m
         >{{ t(`videos.filesShow_${k}`) }} <span class="ml-0.5 tabular-nums opacity-70">{{ counts[k] }}</span></button>
       </div>
       <p v-if="error" class="text-[14px] text-danger" role="alert">{{ error }}</p>
-      <p v-else-if="!files" class="text-[14px] text-muted" role="status">{{ t('common.loading') }}</p>
+      <LoadingIndicator v-else-if="!files" />
       <p v-else-if="!folder" class="text-[14px] leading-relaxed text-muted">{{ t('videos.noFolder') }}</p>
       <p v-else-if="!files.length" class="text-[14px] text-muted">{{ t('videos.noFiles') }}</p>
       <p v-else-if="!shown.length" class="text-[14px] text-muted">{{ show === 'todo' ? t('videos.filesAllDone') : t('videos.filesNoneDone') }}</p>

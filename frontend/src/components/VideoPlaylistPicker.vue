@@ -9,6 +9,7 @@ import { useLibrary } from '../stores/library'
 import { useUi } from '../stores/ui'
 import type { VideoPlaylist } from '../types'
 import BaseModal from './BaseModal.vue'
+import LoadingIndicator from './LoadingIndicator.vue'
 
 // Putting videos (ui.videoPick) in one of this person's video playlists, or in a new one.
 const { t } = useI18n()
@@ -60,7 +61,7 @@ async function create() {
         </button>
       </form>
       <p v-if="error" class="text-[14px] text-danger" role="alert">{{ error }}</p>
-      <p v-else-if="!lists" class="text-[14px] text-muted">{{ t('common.loading') }}</p>
+      <LoadingIndicator v-else-if="!lists" />
       <template v-else>
       <h3 class="mt-1 text-[13px] font-medium text-muted">{{ t('videos.myVideoPlaylists') }}</h3>
       <p v-if="!lists.length" class="text-[14px] leading-relaxed text-muted">{{ t('videos.pickerEmpty') }}</p>

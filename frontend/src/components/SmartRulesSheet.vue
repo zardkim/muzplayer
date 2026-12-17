@@ -6,6 +6,7 @@ import { api } from '../api'
 import { errorMessage } from '../i18n'
 import type { Genre, Playlist, RuleField, SmartRule, SmartRules } from '../types'
 import BaseModal from './BaseModal.vue'
+import LoadingIndicator from './LoadingIndicator.vue'
 
 // Make or change a smart playlist: rules on the user's plays, stars and likes and the songs' tags.
 const props = defineProps<{ playlist?: Playlist }>()
@@ -73,7 +74,8 @@ async function save() {
 
 <template>
   <BaseModal :title="playlist ? t('smart.edit') : t('smart.new')" @close="emit('close')">
-    <form class="flex flex-col gap-4" @submit.prevent="save">
+    <LoadingIndicator v-if="busy" size="page" :label="t(playlist ? 'smart.saving' : 'smart.making')" />
+    <form v-show="!busy" class="flex flex-col gap-4" @submit.prevent="save">
       <p class="text-[14px] font-light text-muted">{{ t('smart.intro') }}</p>
       <label class="flex flex-col gap-1.5 text-[13px] text-muted">
         {{ t('playlists.name') }}

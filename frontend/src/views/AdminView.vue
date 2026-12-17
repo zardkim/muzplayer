@@ -14,6 +14,7 @@ import BackupCard from '../components/BackupCard.vue'
 import IntegrationsCard from '../components/IntegrationsCard.vue'
 import PageHeader from '../components/PageHeader.vue'
 import ScanIssues from '../components/ScanIssues.vue'
+import LoadingIndicator from '../components/LoadingIndicator.vue'
 
 // Phones: a menu of the admin parts, each on its own screen (/admin/<part>); wide screens show them all.
 const props = defineProps<{ section?: string }>()
@@ -602,7 +603,7 @@ const cardField = field.replace('bg-surface', 'bg-bg') // inputs on the grey imp
               <input v-model.trim="abs.api_key" type="password" required autocomplete="off" :class="cardField" />
               <span class="text-[12px] leading-relaxed">{{ t('admin.absKeyHelp') }}</span>
             </label>
-            <button type="submit" class="h-11 self-start rounded-full border border-ink px-5 text-sm disabled:opacity-50" :disabled="absBusy">{{ absBusy ? t('common.loading') : t('admin.absPreview') }}</button>
+            <button type="submit" class="h-11 self-start rounded-full border border-ink px-5 text-sm disabled:opacity-50" :disabled="absBusy"><LoadingIndicator v-if="absBusy" size="inline" /><template v-else>{{ t('admin.absPreview') }}</template></button>
           </form>
 
           <div v-if="absPreview" class="flex flex-col gap-3 border-t border-line pt-3">

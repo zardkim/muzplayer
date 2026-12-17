@@ -10,6 +10,7 @@ import type { Track } from '../types'
 import PageHeader from '../components/PageHeader.vue'
 import PlayActions from '../components/PlayActions.vue'
 import TrackList from '../components/TrackList.vue'
+import LoadingIndicator from '../components/LoadingIndicator.vue'
 
 // One mix (random 100, on repeat, ...). The list is worked out when the page opens and stays as
 // it is while playing and when coming back to the page (kept alive in App.vue); "shuffle again"
@@ -20,6 +21,7 @@ const library = useLibrary()
 const ui = useUi()
 const tracks = ref<Track[]>([])
 const loaded = ref(false)
+const loading = ref(false)
 const error = ref('')
 
 const RANDOM = ['random', 'top-rated', 'unplayed', '1990s', '2000s', '2010s', '2020s']
@@ -30,12 +32,14 @@ const desc = computed(() =>
 )
 
 async function load() {
+  loading.value = true
   try {
     tracks.value = (await api<{ tracks: Track[] }>(`/mixes/${props.mixKey}`)).tracks
   } catch (e) {
     error.value = errorMessage(e)
   } finally {
     loaded.value = true
+    loading.value = false
   }
 }
 onMounted(load)
@@ -63,12 +67,13 @@ async function save() {
     <PageHeader :title="name" :sub="desc" />
     <div class="flex flex-wrap gap-2">
       <PlayActions :tracks="tracks" />
-      <button v-if="random" type="button" class="flex h-[38px] items-center gap-1.5 rounded-full border border-line-strong px-4 text-[15px]" @click="load">
+      <button v-if="random" type="button" class="flex h-[38px] items-center gap-1.5 rounded-full border border-line-strong px-4 text-[15px] disabled:opacity-40" :disabled="loading" @click="load">
         <RefreshCw :size="15" :stroke-width="1.6" />{{ t('common.reshuffle') }}
       </button>
       <button type="button" class="h-[38px] rounded-full border border-line-strong px-4 text-[15px] disabled:opacity-40" :disabled="!tracks.length" @click="save">{{ t('common.saveAsPlaylist') }}</button>
     </div>
-    <p v-if="loaded && !tracks.length" class="font-light text-muted">{{ t('common.empty') }}</p>
-    <TrackList :tracks="tracks" />
+    <LoadingIndicator v-if="!loaded || (loading && random)" size="page" :label="t('smart.picking')" />
+    <p v-else-if="!tracks.length" class="font-light text-muted">{{ t('common.empty') }}</p>
+    <TrackList v-else :tracks="tracks" />
   </div>
 </template>

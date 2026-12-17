@@ -14,6 +14,7 @@ import { youtubeApi, type YTPlayer } from '../youtube'
 import BaseModal from './BaseModal.vue'
 import VideoThumb from './VideoThumb.vue'
 import { registeredMessage, useRegistered } from '../youtubeCheck'
+import LoadingIndicator from './LoadingIndicator.vue'
 
 // Videos of an album or a song (ui.videoTarget): watch them with YouTube's own player (or, for a
 // file on the NAS linked to it, the browser's), add more from a YouTube search (or a pasted link). Videos never go into the music queue: YouTube's terms
@@ -242,7 +243,7 @@ const thumb = (id: string | null) => (id ? `https://i.ytimg.com/vi/${id}/mqdefau
               <Search :size="16" />{{ t('videos.searchButton') }}
             </button>
           </form>
-          <p v-if="searching" class="text-[14px] text-muted" role="status">{{ t('common.loading') }}</p>
+          <LoadingIndicator v-if="searching" />
           <p v-else-if="results" class="text-[13px] text-muted">{{ t('videos.results', { n: results.length }) }}</p>
           <ul v-if="results" class="flex flex-col gap-1">
             <li v-for="r in results" :key="r.youtube_id" class="flex flex-wrap items-center gap-3 py-1">

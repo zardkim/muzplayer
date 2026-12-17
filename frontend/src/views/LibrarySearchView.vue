@@ -13,6 +13,7 @@ import CoverArt from '../components/CoverArt.vue'
 import PageHeader from '../components/PageHeader.vue'
 import SearchBox from '../components/SearchBox.vue'
 import TrackList from '../components/TrackList.vue'
+import LoadingIndicator from '../components/LoadingIndicator.vue'
 
 // The library searched as a whole (a phone's library page, its 🔍): what matches, kind by kind —
 // albums, artists, songs (the lists' own search), and genres, folders, charts and themes that are
@@ -85,6 +86,7 @@ const heading = 'flex items-center gap-1 self-start text-lg font-bold'
     <PageHeader :title="t('libSearch.title')" :icon="Search" />
     <SearchBox id="lib-search-all" v-model="text" large :placeholder="t('libSearch.placeholder')" @submit="submit" />
     <p v-if="!q" class="font-light text-muted">{{ t('libSearch.hint') }}</p>
+    <LoadingIndicator v-else-if="loading && !found" size="page" />
     <p v-else-if="nothing" class="font-light text-muted">{{ t('search.noResults') }}</p>
 
     <template v-if="q && found">

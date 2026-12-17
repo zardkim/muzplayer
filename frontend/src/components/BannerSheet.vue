@@ -8,6 +8,7 @@ import { useUi } from '../stores/ui'
 import type { Chart, CollectionBanner } from '../types'
 import BannerCard from './BannerCard.vue'
 import BaseModal from './BaseModal.vue'
+import LoadingIndicator from './LoadingIndicator.vue'
 
 // Admin: make a banner with AI, refine it in words, apply it to this collection (or, for a
 // chart, to every week of its source). Each "make"/"edit" is one paid image request.
@@ -100,9 +101,7 @@ async function reset() {
   <BaseModal :title="t('banner.title')" @close="emit('close')">
     <div class="flex flex-col gap-4">
       <BannerCard :chart="chart" :image="candidate ? candidate.url : undefined" :link="false" size="small" />
-      <p v-if="busy === 'make' || busy === 'edit'" class="text-center text-[14px] text-muted" role="status">
-        <span class="inline-block size-3 animate-pulse rounded-full bg-accent align-middle" /> {{ t('banner.working') }}
-      </p>
+      <LoadingIndicator v-if="busy === 'make' || busy === 'edit'" :label="t('banner.working')" />
       <p v-if="error" class="text-[14px] text-danger" role="alert">{{ error }}</p>
 
       <!-- refine the candidate (or the current AI banner) in words -->

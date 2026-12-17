@@ -4,6 +4,7 @@ import { useI18n } from 'vue-i18n'
 import { ExternalLink } from '@lucide/vue'
 import BaseModal from './BaseModal.vue'
 import ChoiceChip from './ChoiceChip.vue'
+import LoadingIndicator from './LoadingIndicator.vue'
 
 // The details of a song or a video (their ⋮ menu's "info"), a tab per part. A phone: a sheet from the
 // bottom, each label over its value; a PC: a wider dialog, labels in a column beside the values, a long
@@ -55,7 +56,7 @@ watch(() => props.tabs, (tabs) => {
           </dl>
         </template>
       </template>
-      <p v-else class="text-[14px] text-muted">…</p>
+      <LoadingIndicator v-else />
     </div>
   </BaseModal>
 </template>

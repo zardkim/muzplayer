@@ -9,6 +9,7 @@ import PageHeader from '../components/PageHeader.vue'
 import LoadMore from '../components/LoadMore.vue'
 import ChoiceChip from '../components/ChoiceChip.vue'
 import SourceLogo from '../components/SourceLogo.vue'
+import LoadingIndicator from '../components/LoadingIndicator.vue'
 
 const { t } = useI18n()
 const route = useRoute()
@@ -49,6 +50,7 @@ onMounted(load)
         <span class="flex items-center gap-1.5"><SourceLogo v-if="s" :source="s" :size="20" />{{ s || t('charts.all') }}</span>
       </ChoiceChip>
     </div>
+    <LoadingIndicator v-if="loading && !items.length" size="page" />
     <p v-if="!loading && !items.length" class="font-light text-muted">{{ t('charts.empty') }}</p>
     <ChartGrid :charts="items" />
     <LoadMore v-if="items.length < total" :loading="loading" @click="load" />

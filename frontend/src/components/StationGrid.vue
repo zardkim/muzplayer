@@ -9,6 +9,7 @@ import { useUi } from '../stores/ui'
 import type { Track } from '../types'
 import StationPicker from './StationPicker.vue'
 import SectionTitle from './SectionTitle.vue'
+import LoadingIndicator from './LoadingIndicator.vue'
 
 // Home → stations: a tile for each way of playing on and on (backend stations.py), and random 100.
 // Some ask first what to play from (an artist, an album, a genre, a decade).
@@ -72,7 +73,8 @@ function picked(params: Record<string, number>) {
           :style="{ background: `linear-gradient(160deg, rgb(${tile.tint} / 0.22), rgb(${tile.tint} / 0.1))` }"
           @click="tap(tile.key, tile.pick)"
         >
-          <component :is="tile.icon" :size="28" :stroke-width="1.6" :class="busy === tile.key ? 'animate-pulse' : ''" aria-hidden="true" />
+          <LoadingIndicator v-if="busy === tile.key" size="bars" class="h-7 text-[24px]" />
+          <component :is="tile.icon" v-else :size="28" :stroke-width="1.6" aria-hidden="true" />
           <span class="text-[14px] font-semibold leading-tight break-keep">{{ t(`stations.${tile.key}`) }}</span>
         </button>
       </li>

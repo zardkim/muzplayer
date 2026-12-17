@@ -8,6 +8,7 @@ import { useAuth } from '../stores/auth'
 import type { Playlist, SmartRules, Taste, TasteOut, Track } from '../types'
 import BaseModal from './BaseModal.vue'
 import ChoiceChip from './ChoiceChip.vue'
+import LoadingIndicator from './LoadingIndicator.vue'
 
 // The smart playlist wizard: a question at a time. The first ones are the person's taste (kept with
 // their account, shared by every list made from it: users.taste), the last ones this list's own
@@ -191,7 +192,9 @@ function next() {
 
 <template>
   <BaseModal :title="tasteOnly ? t('smartWizard.tasteTitle') : playlist ? t('smart.edit') : t('smart.new')" @close="emit('close')">
-    <form v-if="ready" class="flex flex-col gap-4" @submit.prevent="next">
+    <!-- the answers stay (hidden) while the list is made: back as they were if it fails -->
+    <LoadingIndicator v-if="busy || !ready" size="page" :label="busy ? t(tasteOnly || playlist ? 'smart.saving' : 'smart.making') : undefined" />
+    <form v-if="ready" v-show="!busy" class="flex flex-col gap-4" @submit.prevent="next">
       <!-- where in the questions: one bar per step -->
       <div class="flex gap-1" aria-hidden="true">
         <span v-for="(s, i) in steps" :key="s" class="h-1 flex-1 rounded-full" :class="i <= at ? 'bg-ink' : 'bg-line'" />

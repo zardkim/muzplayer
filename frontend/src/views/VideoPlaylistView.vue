@@ -13,6 +13,7 @@ import PageHeader from '../components/PageHeader.vue'
 import PlaylistTransferSheet from '../components/PlaylistTransferSheet.vue'
 import SearchAddSheet from '../components/SearchAddSheet.vue'
 import VideoThumb from '../components/VideoThumb.vue'
+import LoadingIndicator from '../components/LoadingIndicator.vue'
 
 // One video playlist: play it in order or shuffled (the video player), a video from where it is;
 // rename, reorder, remove videos, delete the list.
@@ -79,6 +80,7 @@ async function destroy() {
 <template>
   <div class="flex flex-col gap-6">
     <p v-if="error" class="font-light text-muted">{{ error }}</p>
+    <LoadingIndicator v-else-if="!playlist" size="page" />
     <template v-if="playlist">
       <PageHeader :title="playlist.name" :sub="`${t('videos.videoPlaylist')} · ${t('videos.count', { n: playlist.count })}`" />
       <div class="-mt-2 flex flex-wrap gap-2">

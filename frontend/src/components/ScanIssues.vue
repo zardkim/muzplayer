@@ -6,6 +6,7 @@ import { api, query } from '../api'
 import ChoiceChip from './ChoiceChip.vue'
 import LoadMore from './LoadMore.vue'
 import SearchField from './SearchField.vue'
+import LoadingIndicator from './LoadingIndicator.vue'
 
 // Admin → library: every file the last scans could not read (backend scan_issues), kept until the
 // next scan of its place. By kind (damaged, cut short, format, permission, gone), with what to do;
@@ -76,6 +77,7 @@ const split = (path: string) => {
     </div>
     <!-- one kind at a time says what to do once, above its files -->
     <p v-if="kind" class="rounded-xl bg-surface px-3 py-2.5 text-[13px] leading-relaxed">{{ t(`admin.fileError_${kind}`) }}</p>
+    <LoadingIndicator v-if="loading && !items.length" />
     <ul class="flex max-h-[60vh] flex-col overflow-y-auto" :class="loading ? 'opacity-60' : ''">
       <li v-for="x in shown" :key="x.path" class="flex flex-col gap-0.5 border-b border-line py-2.5 last:border-0">
         <span class="flex items-start justify-between gap-3">

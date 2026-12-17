@@ -2,11 +2,12 @@
 import { computed, onMounted, reactive, ref } from 'vue'
 import { useRoute, useRouter } from 'vue-router'
 import { useI18n } from 'vue-i18n'
-import { ChevronRight, Clock, X } from '@lucide/vue'
+import { ChevronRight, Clock, RefreshCw, X } from '@lucide/vue'
 import { api, query } from '../api'
 import { appConfig } from '../config'
 import type { Album, Artist, Book, Genre, Page, Track, VideoListItem } from '../types'
 import { useSearchHistory } from '../searchHistory'
+import { errorMessage } from '../i18n'
 import { aliasHit } from '../listSearch'
 import SearchBox from '../components/SearchBox.vue'
 import { useUi } from '../stores/ui'
@@ -19,6 +20,7 @@ import TrackList from '../components/TrackList.vue'
 import LoadMore from '../components/LoadMore.vue'
 import SectionTitle from '../components/SectionTitle.vue'
 import ChoiceChip from '../components/ChoiceChip.vue'
+import LoadingIndicator from '../components/LoadingIndicator.vue'
 
 const { t } = useI18n()
 const route = useRoute()
@@ -91,6 +93,34 @@ onMounted(async () => {
   loaded.value = true
 })
 
+// ten songs of the whole library at random, to look through (nothing plays until one is tapped);
+// "other songs" asks for ten more, without those shown lately. Kept as they are on coming back.
+const PICKS = 10
+const picks = ref<Track[]>([])
+const picking = ref(false)
+const picked = ref(false) // asked for, and answered
+let shownLately: number[] = []
+async function pickSongs() {
+  if (picking.value) return
+  picking.value = true
+  try {
+    const ask = () => api<{ tracks: Track[] }>(`/stations/library${query({ limit: PICKS, exclude: shownLately.join(',') || undefined })}`)
+    let r = await ask()
+    if (r.tracks.length < PICKS && shownLately.length) {
+      shownLately = [] // a small library, all of it shown: from the start again
+      r = await ask()
+    }
+    picks.value = r.tracks
+    shownLately = [...shownLately, ...r.tracks.map((x) => x.id)].slice(-500)
+  } catch (e) {
+    ui.notify(errorMessage(e), true)
+  } finally {
+    picking.value = false
+    picked.value = true
+  }
+}
+if (!q) void pickSongs()
+
 // a video plays in the video player, the other results after it
 function playVideo(v: VideoListItem) {
   ui.videoQueue = { items: videos.value, start: videos.value.indexOf(v) }
@@ -108,6 +138,7 @@ function submit(q: string = text.value) {
 
     <template v-if="q">
       <SectionTitle :title="t('search.resultsFor', { q })" />
+      <LoadingIndicator v-if="!loaded" size="page" />
       <p v-if="loaded && !tabs.length" class="font-light text-muted">{{ t('search.noResults') }}</p>
       <nav v-if="tabs.length" :aria-label="t('search.label')" class="-mx-5 -mt-3 flex gap-1.5 overflow-x-auto px-5 [scrollbar-width:none] md:mx-0 md:px-0">
         <ChoiceChip
@@ -185,6 +216,19 @@ function submit(q: string = text.value) {
           </span>
         </div>
       </section>
+      <!-- ten songs picked at random: a list to look through, not a queue -->
+      <section v-if="picking || !picked || picks.length" class="flex flex-col gap-3">
+        <div class="flex items-center justify-between gap-3">
+          <SectionTitle :title="t('explore.picks')" />
+          <button type="button" class="pill flex flex-none items-center gap-1.5 disabled:opacity-40" :disabled="picking" @click="pickSongs">
+            <RefreshCw :size="15" :stroke-width="1.6" />{{ t('explore.otherPicks') }}
+          </button>
+        </div>
+        <p class="-mt-2 text-[14px] font-light text-muted">{{ t('explore.picksHelp') }}</p>
+        <LoadingIndicator v-if="picking" size="page" :label="t('explore.picking')" />
+        <TrackList v-else :tracks="picks" />
+      </section>
+      <LoadingIndicator v-if="!loaded" />
       <section v-if="genres.length" class="flex flex-col gap-3.5">
         <SectionTitle :title="t('explore.genres')" to="/genres" />
         <div class="flex flex-wrap gap-2.5">

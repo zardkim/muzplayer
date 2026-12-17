@@ -15,6 +15,7 @@ import { matches, useListSearch } from '../listSearch'
 import { genreIcon } from '../genreIcons'
 import { vLongPress } from '../longPress'
 import SelectPill from '../components/SelectPill.vue'
+import LoadingIndicator from '../components/LoadingIndicator.vue'
 
 // Genres in one of two looks, the person's pick (kept with the other page views):
 // - icon: square tiles, the cover of the genre's biggest album darkened, with a white picture of the genre
@@ -64,8 +65,11 @@ const sort = computed({
   set: (v: 'size' | 'name') => void router.replace({ query: { ...route.query, sort: v === 'name' ? 'name' : undefined } }),
 })
 async function load() {
-  items.value = (await api<{ items: Genre[] }>('/genres')).items
-  loaded.value = true
+  try {
+    items.value = (await api<{ items: Genre[] }>('/genres')).items
+  } finally {
+    loaded.value = true
+  }
 }
 onMounted(load)
 
@@ -171,6 +175,7 @@ const style = computed({
         <SelectPill v-model="sort" :label="t('common.sort')" :icon="ArrowDownUp" :options="(['size', 'name'] as const).map((s) => ({ value: s, label: t(`genres.sort_${s}`) }))" />
       </div>
     </LibraryHeader>
+    <LoadingIndicator v-if="!loaded" size="page" />
     <p v-if="loaded && !items.length" class="font-light text-muted">{{ t('genres.empty') }}</p>
     <p v-else-if="loaded && !found.length" class="font-light text-muted">{{ t('search.noResults') }}</p>
     <MergeSheet v-if="merging" kind="genre" @close="merging = false" @changed="load" />
