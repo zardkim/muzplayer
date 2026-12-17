@@ -5,6 +5,7 @@ import { Disc3, ListPlus, MicVocal, MonitorPlay } from '@lucide/vue'
 import { coverGlow } from '../coverColor'
 import { codec } from '../format'
 import { errorMessage } from '../i18n'
+import { isIos } from '../pwa'
 import { useLibrary } from '../stores/library'
 import { usePlayer } from '../stores/player'
 import { useUi } from '../stores/ui'
@@ -13,6 +14,7 @@ import LikeButton from '../components/LikeButton.vue'
 import LyricsPanel from '../components/LyricsPanel.vue'
 import PageHeader from '../components/PageHeader.vue'
 import QueueList from '../components/QueueList.vue'
+import SpectrumBars from '../components/SpectrumBars.vue'
 import SpeedButton from '../components/SpeedButton.vue'
 import StarRating from '../components/StarRating.vue'
 import Marquee from '../components/Marquee.vue'
@@ -64,7 +66,9 @@ function videos() {
     <!-- the song -->
     <section
       class="relative flex items-end gap-8 overflow-hidden rounded-3xl p-6 lg:p-8 xl:col-start-1 xl:row-start-1"
-      :style="{ background: `linear-gradient(120deg, color-mix(in srgb, ${glow} var(--glow-strong), var(--color-bg)) 0%, color-mix(in srgb, ${glow} var(--glow-soft), var(--color-bg)) 100%)` }"
+      
+      :class="ui.coverLit ? 'bg-surface' : ''"
+      :style="ui.coverLit ? undefined : { background: `linear-gradient(120deg, color-mix(in srgb, ${glow} var(--glow-strong), var(--color-bg)) 0%, color-mix(in srgb, ${glow} var(--glow-soft), var(--color-bg)) 100%)` }"
     >
       <CoverArt
         :album-id="player.current.album_id"
@@ -108,6 +112,7 @@ function videos() {
             </RouterLink>
           </span>
         </div>
+        <SpectrumBars v-if="ui.playerPrefs.spectrum !== 'off' && !isIos" :look="ui.playerPrefs.spectrum" class="max-w-[560px]" />
       </div>
     </section>
 

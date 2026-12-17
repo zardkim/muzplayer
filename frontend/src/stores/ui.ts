@@ -37,6 +37,8 @@ export interface PlayerPrefs {
   eqGains: number[] // dB per band (custom)
   quality: Quality // streaming quality on Wi-Fi (and on iPhone, which doesn't say); needs ffmpeg on the server
   qualityCellular: Quality // ... on mobile data (Android)
+  coverBackdrop: boolean // the PC player's page in the cover's colours
+  spectrum: 'dots' | 'rainbow' | 'off' // bars moving with the music on the PC player
   lyricsSize: number // index into LYRICS_SIZES
 }
 export const CROSSFADES = [0, 2, 4, 6, 8]
@@ -50,7 +52,7 @@ const PLAYER_PREFS: PlayerPrefs = {
   prefetchWifi: 3, prefetchCellular: 1, cacheMB: 512, autoplay: false, albumEnd: 'radio',
   showCodec: true, showQuality: true, showPopular: true,
   leveling: 'off', crossfade: 0, eq: false, eqPreset: 'flat', eqGains: [0, 0, 0, 0, 0, 0, 0, 0, 0, 0],
-  quality: 'orig', qualityCellular: 'orig', lyricsSize: 2,
+  quality: 'orig', qualityCellular: 'orig', lyricsSize: 2, coverBackdrop: true, spectrum: 'dots',
 }
 
 export const SIDEBAR_MIN = 240 // px: the sidebar as it always was
@@ -169,10 +171,11 @@ export const useUi = defineStore('ui', () => {
   onScopeDispose(() => mq?.removeEventListener('change', onChange))
 
   // which side of the PC player is shown: lyrics or the queue
+  const coverLit = ref(false) // the page is in the cover's colours now (App.vue)
   const playerTab = ref<'lyrics' | 'queue'>('lyrics')
 
   return {
     radio, toast, notify, playerOpen, queueOpen, playlistPicker, lyricsOpen, libraryCheckedAt, videoTarget, lyricsTarget, lyricsAdmin, videoChanged, videoQueue, videoPick, thumbBust, inlineVideo, pip, videoLink, videoLinkTab, videoLinked,
-    barHidden, sidebarCollapsed, sidebarWidth, views, theme, appIcon, playerPrefs, wide, playerTab,
+    barHidden, sidebarCollapsed, sidebarWidth, views, theme, appIcon, playerPrefs, wide, playerTab, coverLit,
   }
 })

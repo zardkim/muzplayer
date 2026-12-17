@@ -7,6 +7,7 @@ import { errorMessage, i18n } from '../i18n'
 import { isSaved } from '../offline'
 import { plog } from '../playerLog'
 import { loadStations, regionOf } from '../radio'
+import { isIos } from '../pwa'
 import { mayConvert, onCellular, serverLevels, streamBase, trackSrc } from '../stream'
 import type { Album, BookDetail, Chapter, Page, RadioStation, Track } from '../types'
 import { RADIO_RECENT_KEPT, useUi } from './ui'
@@ -557,6 +558,16 @@ export const usePlayer = defineStore('player', () => {
     const p = soundPrefs()
     setEq(p.eq ? (p.eqPreset === 'custom' ? p.eqGains : (EQ_PRESETS[p.eqPreset] ?? EQ_PRESETS.flat)) : EQ_PRESETS.flat)
   }
+  /** The PC player's bars want to look at the sound: Web Audio from here on, as for the features
+   *  above. Never on iPhone (see audioGraph.ts). When refused, the bars just stay still. */
+  function needSpectrum() {
+    if (isIos || graphActive() || mode.value !== 'music' || !activated()) return
+    if (!ensureGraph(audio)) return
+    applyEq()
+    resumeGraph()
+    if (current.value) setLevel(levelFor(current.value))
+  }
+
   // turned on from Settings (a tap): build the graph now so the change is heard at once
   watch(() => [soundOn(), soundPrefs().eq, soundPrefs().eqPreset, [...(soundPrefs().eqGains ?? [])], soundPrefs().leveling], () => {
     if (soundOn()) {
@@ -1394,6 +1405,7 @@ export const usePlayer = defineStore('player', () => {
     rate,
     musicRate,
     playStarts,
+    needSpectrum,
     startStation,
     skipBack,
     skipForward,

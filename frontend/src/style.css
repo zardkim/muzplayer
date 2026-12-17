@@ -143,6 +143,47 @@
   color-scheme: light;
 }
 
+/* The PC player's page in the cover's colours (App.vue, coverPalette.ts): light text on a dark
+   background in every theme; panels are see-through, sheets over them solid. */
+.cover-lit {
+  --color-bg: var(--cover-solid);
+  --color-surface: rgb(255 255 255 / 0.07);
+  --color-surface-2: rgb(255 255 255 / 0.13);
+  --color-line: rgb(255 255 255 / 0.12);
+  --color-line-strong: rgb(255 255 255 / 0.28);
+  --color-ink: #ffffff;
+  --color-muted: rgb(255 255 255 / 0.72);
+  --color-subtle: rgb(255 255 255 / 0.5);
+  --color-accent: var(--cover-accent);
+  --color-accent-strong: var(--cover-accent);
+  --color-accent-soft: rgb(255 255 255 / 0.13);
+  --color-danger: #ff8f87;
+  --color-on-ink: #111113;
+  --color-new: var(--cover-accent);
+  --color-on-new: #111113;
+  --color-soft: rgb(255 255 255 / 0.8);
+  --color-sheet: var(--cover-solid);
+  --glass-bg: color-mix(in srgb, var(--cover-solid) 78%, transparent);
+  --glass-shadow: 0 8px 28px rgb(0 0 0 / 0.4);
+  color: var(--color-ink);
+  color-scheme: dark;
+}
+/* registered as colours, so one song's turn into the next one's */
+@property --cover-top {
+  syntax: "<color>";
+  inherits: false;
+  initial-value: #222222;
+}
+@property --cover-bottom {
+  syntax: "<color>";
+  inherits: false;
+  initial-value: #111111;
+}
+.cover-back {
+  background: linear-gradient(165deg, var(--cover-top) 0%, var(--cover-bottom) 100%);
+  transition: --cover-top 0.9s ease, --cover-bottom 0.9s ease, opacity 0.5s;
+}
+
 html,
 body {
   background: var(--color-bg);

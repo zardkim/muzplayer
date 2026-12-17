@@ -7,6 +7,7 @@ import TintIcon from './components/TintIcon.vue'
 import { api, setUnauthorizedHandler } from './api'
 import { appConfig } from './config'
 import { coverGlow } from './coverColor'
+import { coverPalette, type Palette } from './coverPalette'
 import { forgetListSearches, listSearchFor } from './listSearch'
 import { useOverlayHistory } from './overlayHistory'
 import { openPlayer } from './playerNav'
@@ -292,6 +293,26 @@ watch(
   },
   { immediate: true },
 )
+// the PC player's page in the cover's colours: the whole window behind it, its text light (.cover-lit
+// in style.css; only inside this page's box, the theme's own colours stay as they are). The last
+// song's stay until the next one's are known, so the one turns into the other.
+const palette = ref<Palette | null>(null)
+let paletteFor = 0
+watch(
+  () => [ui.wide && route.name === 'playing' && player.mode === 'music' && ui.playerPrefs.coverBackdrop, player.current?.has_cover ? player.current.album_id : null, player.current?.cover_v] as const,
+  async ([on, albumId, v]) => {
+    const turn = ++paletteFor
+    const next = on && albumId ? await coverPalette(albumId, v) : null
+    if (turn !== paletteFor) return
+    palette.value = next
+    ui.coverLit = !!next
+  },
+  { immediate: true },
+)
+const pageStyle = computed(() => ({
+  ...(ambient.value ? { '--ambient': ambient.value } : {}),
+  ...(palette.value ? { '--cover-solid': palette.value.solid, '--cover-accent': palette.value.accent } : {}),
+}))
 // the sidebar's playlists: mine, the shared ones, my video lists (ten of each, then a link to the playlists page)
 const SIDE_LISTS = 10
 const sidePlaylists = computed(() => [
@@ -341,7 +362,10 @@ const barHidden = computed(() => ui.barHidden && route.name !== 'playing')
 <template>
   <RouterView v-if="isPublic" />
 
-  <div v-else-if="auth.user" class="ambient flex h-dvh bg-bg" :style="ambient ? { '--ambient': ambient } : undefined">
+  <div v-else-if="auth.user" class="ambient relative isolate flex h-dvh bg-bg" :class="palette ? 'cover-lit' : ''" :style="pageStyle">
+    <Transition enter-from-class="opacity-0" leave-to-class="opacity-0" :duration="500">
+      <div v-if="palette" class="cover-back absolute inset-0 -z-10" :style="{ '--cover-top': palette.top, '--cover-bottom': palette.bottom }" aria-hidden="true" />
+    </Transition>
     <!-- desktop sidebar -->
     <nav
       :aria-label="t('nav.mainMenu')"

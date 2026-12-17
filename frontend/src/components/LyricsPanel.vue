@@ -62,7 +62,7 @@ watch(() => lyrics.lyrics, async () => {
     class="relative h-full overflow-hidden"
     :class="large ? 'rounded-3xl' : ''"
   >
-    <div v-if="wash" class="pointer-events-none absolute inset-0 transition-[background] duration-500" :style="{ background: wash }" aria-hidden="true" />
+    <div v-if="wash && !ui.coverLit" class="pointer-events-none absolute inset-0 transition-[background] duration-500" :style="{ background: wash }" aria-hidden="true" />
     <!-- data-no-swipe: a swipe here scrolls the lyrics, it doesn't close the player (swipe.ts) -->
     <!-- lines fade out towards the top and bottom edges instead of running into what is around -->
     <div ref="box" data-no-swipe class="relative h-full overflow-y-auto overscroll-contain [mask-image:linear-gradient(to_bottom,transparent,black_14%,black_86%,transparent)] [scrollbar-width:none]" :class="[large ? 'px-8' : bold ? 'px-0' : 'px-6', lyrics.lyrics?.synced ? '' : 'py-10']">

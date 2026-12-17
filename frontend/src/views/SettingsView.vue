@@ -56,6 +56,7 @@ async function changePassword() {
 const counts = PREFETCH_COUNTS.map((n) => ({ value: n, label: n ? t('settings.songsN', n) : t('settings.off') }))
 const sizes = CACHE_SIZES.map((mb) => ({ value: mb, label: mb >= 1024 ? `${mb / 1024} GB` : `${mb} MB` }))
 const levelings = (['off', 'track', 'album'] as const).map((v) => ({ value: v, label: t(`settings.leveling_${v}`) }))
+const spectrums = (['dots', 'rainbow', 'off'] as const).map((v) => ({ value: v, label: t(`settings.spectrum_${v}`) }))
 const fades = CROSSFADES.map((s) => ({ value: s, label: s ? t('settings.seconds', { n: s }) : t('settings.off') }))
 const qualities = QUALITIES.map((q) => ({ value: q, label: q === 'orig' ? t('settings.quality_orig') : `${q} kbps` }))
 const albumEnds = (['radio', 'artist', 'stop'] as const).map((v) => ({ value: v, label: t(`settings.albumEnd_${v}`) }))
@@ -187,6 +188,8 @@ const aboutLinks = [
           <h2 class="hidden text-[22px] font-bold md:block">{{ t('settings.player') }}</h2>
           <div class="flex flex-col divide-y divide-line">
             <ToggleRow v-model="ui.playerPrefs.openOnPlay" :title="t('settings.openOnPlay')" :hint="t('settings.openOnPlayHelp')" />
+            <div class="hidden md:block"><ToggleRow v-model="ui.playerPrefs.coverBackdrop" :title="t('settings.coverBackdrop')" :hint="t('settings.coverBackdropHelp')" /></div>
+            <div v-if="!isIos" class="hidden md:block"><SelectRow v-model="ui.playerPrefs.spectrum" :title="t('settings.spectrum')" :hint="t('settings.spectrumHelp')" :options="spectrums" /></div>
             <ToggleRow v-model="ui.playerPrefs.startMinimized" :title="t('settings.startMinimized')" :hint="t('settings.startMinimizedHelp')" />
             <ToggleRow v-model="ui.playerPrefs.keepAwake" :title="t('settings.keepAwake')" :hint="t('settings.keepAwakeHelp')" />
             <ToggleRow v-model="ui.playerPrefs.musicSpeed" :title="t('settings.musicSpeed')" :hint="t('settings.musicSpeedHelp')" />

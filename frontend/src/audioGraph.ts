@@ -1,11 +1,13 @@
 // Sound processing for music: volume levelling (ReplayGain), a 10-band equaliser and crossfades.
 //
-// All three need Web Audio: the <audio> element is fed into an AudioContext, and from then on its
+// The bars on the PC player (SpectrumBars) look at the same sound, after the filters.
+// All of these need Web Audio: the <audio> element is fed into an AudioContext, and from then on its
 // sound only comes out through that context (there is no undoing it until the page reloads). So
 // the graph is built only when one of them is first turned on, never for people who don't use them.
 //
 //   main <audio> ─ source ─ gain (levelling × fade in) ─┐
-//   tail <audio> ─ source ─ gain (levelling × fade out) ┴─ 10 filters (EQ) ─ speakers
+//   tail <audio> ─ source ─ gain (levelling × fade out) ┴─ 10 filters (EQ) ┬ speakers
+//                                                                          └ analyser (the bars)
 //
 // The tail plays the end of the outgoing song during a crossfade, while the main element (which
 // the rest of the player follows) has already moved on to the next one.
@@ -35,6 +37,8 @@ let ctx: AudioContext | null = null
 let main: Chain | null = null
 let tail: Chain | null = null
 let filters: BiquadFilterNode[] = []
+let analyser: AnalyserNode | null = null // made when the bars first ask for it
+let levels = new Float32Array(0)
 let levelDb = 0 // the main song's levelling gain
 
 const dbToGain = (db: number) => Math.pow(10, db / 20)
@@ -107,7 +111,7 @@ export function ensureGraph(el: HTMLAudioElement): boolean {
   } catch (e) {
     console.error('sound processing unavailable', e)
     void (ctx as AudioContext | null)?.close().catch(() => {}) // build() may have stopped part-way
-    ctx = main = tail = null
+    ctx = main = tail = analyser = null
     filters = []
     return false
   }
@@ -119,13 +123,28 @@ export function resetGraph() {
   if (!ctx) return
   tail?.el.pause()
   void ctx.close().catch(() => {})
-  ctx = main = tail = null
+  ctx = main = tail = analyser = null
   filters = []
 }
 
 /** Call from a tap (play, next...): browsers start an AudioContext only after a user gesture. */
 export function resumeGraph() {
   if (ctx && ctx.state !== 'running') void ctx.resume().catch(() => {})
+}
+
+/** The sound right now: dB per frequency bin, and the sample rate. Null without Web Audio. */
+export function readSpectrum(): { db: Float32Array; rate: number } | null {
+  if (!ctx || ctx.state !== 'running') return null
+  if (!analyser) {
+    // beside the way to the speakers, not in it: the sound itself is as it was
+    analyser = ctx.createAnalyser()
+    analyser.fftSize = 4096
+    analyser.smoothingTimeConstant = 0.5
+    filters[filters.length - 1].connect(analyser)
+    levels = new Float32Array(analyser.frequencyBinCount)
+  }
+  analyser.getFloatFrequencyData(levels)
+  return { db: levels, rate: ctx.sampleRate }
 }
 
 /** The levelling gain for the song that is starting on the main element. */

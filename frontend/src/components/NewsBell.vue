@@ -17,7 +17,7 @@ const { t } = useI18n()
     <Bell :size="19" :stroke-width="1.6" />
     <span
       v-if="news?.total"
-      class="absolute -right-1 -top-1 grid h-[18px] min-w-[18px] place-items-center rounded-full bg-accent px-1 text-[11px] font-medium leading-none text-white"
+      class="absolute -right-1 -top-1 grid h-[18px] min-w-[18px] place-items-center rounded-full bg-new px-1 text-[11px] font-medium leading-none text-on-new"
       aria-hidden="true"
     >{{ news.total > 99 ? '99+' : news.total }}</span>
   </RouterLink>
