@@ -41,6 +41,7 @@ export interface PlayerPrefs {
   playerCards: boolean // the PC player's page: song, lyrics and queue each on a card with an edge; off: no cards, one open page
   spectrum: 'dots' | 'bars' | 'off' // bars moving with the music on the players
   spectrumColor: string // theirs: one of SPECTRUM_COLORS
+  spectrumShape?: 'dots' | 'bars' // the shape to come back to when the bars are turned on again on the player
   lyricsSize: number // index into LYRICS_SIZES
 }
 export const CROSSFADES = [0, 2, 4, 6, 8]
@@ -180,6 +181,7 @@ export const useUi = defineStore('ui', () => {
   // which side of the PC player is shown: lyrics or the queue
   // the playing song's colours while they are shown (App.vue); lit: this window is in them now
   const coverPalette = ref<import('../coverPalette').Palette | null>(null)
+  const songPalette = ref<import('../coverPalette').Palette | null>(null) // the playing song's, on every device (the bars' colours)
   const coverAway = ref(false) // a page that keeps the theme's own colours (App.vue: audiobooks, music videos, radio)
   const coverLit = computed(() => wide.value && !coverAway.value && !!coverPalette.value)
   const coverClass = computed(() => (!coverLit.value ? '' : coverPalette.value!.light ? 'cover-lit cover-light' : 'cover-lit'))
@@ -187,6 +189,6 @@ export const useUi = defineStore('ui', () => {
 
   return {
     radio, toast, notify, playerOpen, queueOpen, playlistPicker, lyricsOpen, libraryCheckedAt, videoTarget, lyricsTarget, lyricsAdmin, videoChanged, videoQueue, videoPick, thumbBust, inlineVideo, pip, videoLink, videoLinkTab, videoLinked,
-    barHidden, sidebarCollapsed, sidebarWidth, views, theme, appIcon, playerPrefs, wide, playerTab, coverPalette, coverAway, coverLit, coverClass,
+    barHidden, sidebarCollapsed, sidebarWidth, views, theme, appIcon, playerPrefs, wide, playerTab, coverPalette, songPalette, coverAway, coverLit, coverClass,
   }
 })

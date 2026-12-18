@@ -1949,10 +1949,10 @@
     "addPlaceholder": "New category name"
   },
   "spectrum": {
-    "change": "Change the bars' look",
-    "shape": "Shape",
     "color": "Bar color",
-    "cover": "Cover's color",
+    "cover": "Cover colour",
+    "cover2": "Cover, 2 colours",
+    "cover3": "Cover, 3 colours",
     "rainbow": "Rainbow",
     "sunset": "Sunset",
     "ocean": "Ocean",
@@ -1963,6 +1963,7 @@
     "yellow": "Yellow",
     "green": "Green",
     "blue": "Blue",
-    "pink": "Pink"
+    "pink": "Pink",
+    "cycle": "Bars: {now} (click for {next})"
   }
 }

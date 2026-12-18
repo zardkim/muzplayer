@@ -136,12 +136,14 @@ export function connectNative() {
       const look = ui.playerPrefs.spectrum
       const on = look !== 'off' && mini.value && meter.step(24, Math.min(0.1, (now - last) / 1000))
       last = now
-      if (on) return native.bars!({ look, colors: ui.playerPrefs.spectrumColor === 'cover' ? null : barColors(ui.playerPrefs.spectrumColor, 24, ''), bars: meter.bars.map((x) => Math.round(x * 100) / 100) })
+      // (the cover's own colour, or its colours not known yet: the mini player's highlight colour)
+      const colors = barColors(ui.playerPrefs.spectrumColor, 24, '', ui.coverPalette?.light ? ui.songPalette?.tonesLight : ui.songPalette?.tones)
+      if (on) return native.bars!({ look, colors: colors[0] ? colors : null, bars: meter.bars.map((x) => Math.round(x * 100) / 100) })
       native.bars!(null)
       window.clearInterval(timer)
       timer = undefined
     }
-    watch(() => [player.playing, mini.value, ui.playerPrefs.spectrum, ui.playerPrefs.spectrumColor], () => (timer ??= window.setInterval(tick, 33)), { immediate: true })
+    watch(() => [player.playing, mini.value, ui.playerPrefs.spectrum, ui.playerPrefs.spectrumColor, ui.songPalette], () => (timer ??= window.setInterval(tick, 33)), { immediate: true })
   }
 
   // its colours: the theme's, read off the page once the theme is applied

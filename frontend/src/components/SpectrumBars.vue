@@ -10,7 +10,7 @@ import { useUi } from '../stores/ui'
 // peak mark over each falling slowly; a strong beat lifts them all a little. Dots or bars, in the
 // colour picked (spectrumColors.ts; the cover's: the text colour given it). Drawn only while a song plays; paused, they settle and it stops.
 // `live`: the sound itself is looked at (the PC player's page), else the server's levels (spectrum.ts).
-const props = defineProps<{ look: 'dots' | 'bars'; live?: boolean; small?: boolean }>()
+const props = defineProps<{ look: 'dots' | 'bars'; live?: boolean; small?: boolean; dark?: boolean }>()
 const player = usePlayer()
 const ui = useUi()
 const canvas = ref<HTMLCanvasElement | null>(null)
@@ -34,10 +34,14 @@ function draw(now: number) {
   const step = props.look === 'dots' ? (props.small ? 5 : 7) : props.small ? 6 : 9
   const n = Math.max(6, Math.floor((width + 2) / step))
   const on = meter.step(n, dt)
-  if (now - colourAt > 400 || colours.length !== n) [colours, colourAt] = [barColors(ui.playerPrefs.spectrumColor === 'white' && ui.coverLit && ui.coverPalette?.light ? 'cover' : ui.playerPrefs.spectrumColor, n, getComputedStyle(el).color), now]
+  if (now - colourAt > 400 || colours.length !== n) [colours, colourAt] = [barColors(ui.playerPrefs.spectrumColor === 'white' && onWhite() ? 'cover' : ui.playerPrefs.spectrumColor, n, getComputedStyle(el).color, tones()), now]
   paint(g, n, step)
   if (on) frame = requestAnimationFrame(draw)
 }
+
+// on the PC's white page (a white cover) the darker of the cover's colours; the phone's player is always dark
+const onWhite = () => !props.dark && ui.coverLit && !!ui.coverPalette?.light
+const tones = () => (onWhite() ? ui.songPalette?.tonesLight : ui.songPalette?.tones)
 
 function paint(g: CanvasRenderingContext2D, n: number, step: number) {
   const { bars, peaks } = meter
@@ -80,7 +84,7 @@ function run() {
 const clicked = () => {
   if (props.live && player.playing) player.needSpectrum()
 }
-watch(() => [props.look, player.playing, windowShown.value, ui.playerPrefs.spectrumColor, ui.coverPalette], () => {
+watch(() => [props.look, player.playing, windowShown.value, ui.playerPrefs.spectrumColor, ui.coverPalette, ui.songPalette], () => {
   clicked()
   colourAt = 0
   run()

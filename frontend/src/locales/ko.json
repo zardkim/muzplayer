@@ -155,7 +155,7 @@
     "title": "복사·이동",
     "songs": "곡 {n}개",
     "videos": "영상 {n}개",
-    "to": "어느 재생목록로",
+    "to": "어느 재생목록으로",
     "newList": "새 재생목록 이름",
     "copy": "복사",
     "move": "이동",
@@ -413,7 +413,7 @@
     "radio_too_many": "채널은 50개까지 추가할 수 있습니다.",
     "thumb_failed": "썸네일을 만들 수 없습니다. 이 영상 형식은 지원하지 않습니다.",
     "video_no_song": "이름과 맞는 곡이나 앨범을 찾지 못했습니다. ⋮ 메뉴의 곡 연결·앨범 연결로 직접 고르세요.",
-    "default_playlist": "기본 재생목록는 삭제할 수 없습니다."
+    "default_playlist": "기본 재생목록은 삭제할 수 없습니다."
   },
   "common": {
     "discN": "디스크 {n}",
@@ -461,7 +461,7 @@
     "rateStars": "별 {n}개",
     "clearRating": "별점 지우기",
     "watchVideos": "영상 보기",
-    "saveAsPlaylist": "재생목록로 저장",
+    "saveAsPlaylist": "재생목록으로 저장",
     "reshuffle": "다시 섞기",
     "empty": "곡이 없습니다.",
     "viewMode": "보기 방식",
@@ -569,9 +569,9 @@
     "makeShort": "공용 목록 만들기",
     "title": "공용 재생목록",
     "badge": "공용",
-    "make": "공용 재생목록로 만들기",
+    "make": "공용 재생목록으로 만들기",
     "open": "공용 재생목록 보기",
-    "made": "공용 재생목록를 만들었습니다"
+    "made": "공용 재생목록을 만들었습니다"
   },
   "stations": {
     "title": "스테이션",
@@ -632,9 +632,9 @@
     "title": "내 재생목록",
     "new": "새 재생목록",
     "name": "재생목록 이름",
-    "empty": "아직 재생목록가 없습니다.",
+    "empty": "아직 재생목록이 없습니다.",
     "emptyTracks": "‘곡 추가’로 검색해 담거나, 곡 목록의 ⋮ 메뉴에서 추가하세요.",
-    "deleteConfirm": "‘{name}’ 재생목록를 삭제할까요?",
+    "deleteConfirm": "‘{name}’ 재생목록을 삭제할까요?",
     "chooseTitle": "재생목록 선택",
     "addedSkipped": "{n}곡을 추가했습니다 (이미 있는 {skipped}곡은 건너뜀)",
     "alreadyThere": "이미 재생목록에 있는 곡입니다",
@@ -1555,7 +1555,7 @@
     "playlistEmpty": "아직 영상이 없습니다. 뮤직 영상 페이지에서 영상의 ⋮ 메뉴 → ‘영상 재생목록에 추가’로 담으세요.",
     "renamePlaylist": "이름 바꾸기",
     "deletePlaylist": "재생목록 삭제",
-    "noPlaylists": "아직 영상 재생목록가 없습니다.",
+    "noPlaylists": "아직 영상 재생목록이 없습니다.",
     "renameVideo": "제목 변경",
     "remakeThumb": "썸네일 다시 만들기 (다른 장면)",
     "thumbMade": "썸네일을 새로 만들었습니다",
@@ -1582,7 +1582,7 @@
     "playList": "재생 목록",
     "similarArtists": "비슷한 아티스트",
     "myVideoPlaylists": "내 영상 재생목록",
-    "pickerEmpty": "아직 영상 재생목록가 없습니다. 위에 이름을 입력하고 ‘만들기’를 누르면 새 목록을 만들고 이 영상을 담습니다.",
+    "pickerEmpty": "아직 영상 재생목록이 없습니다. 위에 이름을 입력하고 ‘만들기’를 누르면 새 목록을 만들고 이 영상을 담습니다.",
     "addVideos": "‘{name}’에 영상 추가",
     "addVideosButton": "영상 추가",
     "searchVideos": "영상 제목, 곡, 가수 검색",
@@ -1949,10 +1949,10 @@
     "addPlaceholder": "새 분류 이름"
   },
   "spectrum": {
-    "change": "막대 모양·색 바꾸기",
-    "shape": "모양",
     "color": "막대 색",
-    "cover": "커버 색",
+    "cover": "커버 단색",
+    "cover2": "커버 2색",
+    "cover3": "커버 3색",
     "rainbow": "무지개",
     "sunset": "노을",
     "ocean": "바다",
@@ -1963,6 +1963,7 @@
     "yellow": "노랑",
     "green": "초록",
     "blue": "파랑",
-    "pink": "분홍"
+    "pink": "분홍",
+    "cycle": "막대: {now} (누르면 {next})"
   }
 }

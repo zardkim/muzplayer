@@ -12,6 +12,8 @@ export interface Palette {
   raised: string // a panel on solid
   accent: string
   bright: string // the accent for a dark background, whatever this one is (the phone's player)
+  tones: string[] // the cover's three most striking colours, for the bars on a dark background (spectrumColors.ts)
+  tonesLight: string[] // ... on a white one
 }
 
 const cache = new Map<string, Promise<Palette | null>>()
@@ -32,7 +34,7 @@ function at(c: Rgb, lum: number, grey: number): Rgb {
 
 /** What the cover is: mostly white, mostly black, grey, or of a colour; and its most striking colour
  *  (pixels counted by hue, the colourful ones for more), null when it has hardly any. */
-function look(px: Uint8ClampedArray, size: number): { kind: 'white' | 'black' | 'grey' | 'colour'; colour: Rgb | null } {
+function look(px: Uint8ClampedArray, size: number): { kind: 'white' | 'black' | 'grey' | 'colour'; colour: Rgb | null; others: Rgb[] } {
   const bins = Array.from({ length: 24 }, () => ({ w: 0, c: [0, 0, 0] as Rgb }))
   let [total, white, black, colourful, bright] = [0, 0, 0, 0, 0]
   for (let i = 0; i < px.length; i += 4) {
@@ -57,20 +59,26 @@ function look(px: Uint8ClampedArray, size: number): { kind: 'white' | 'black' | 
     for (let k = 0; k < 3; k++) bin.c[k] += lin[k] * w
   }
   // a hue with its neighbours, so one on the edge of two bins isn't split
-  let best = 0
-  let most = 0
-  bins.forEach((b, i) => {
-    const w = b.w + 0.5 * (bins[(i + 1) % 24].w + bins[(i + 23) % 24].w)
-    if (w > most) [best, most] = [i, w]
-  })
-  const colour = bins[best].w / (px.length / 4) < 0.003 ? null : (bins[best].c.map((x) => x / bins[best].w) as Rgb)
+  const near = bins.map((b, i) => b.w + 0.5 * (bins[(i + 1) % 24].w + bins[(i + 23) % 24].w))
+  const order = near.map((_, i) => i).sort((a, b) => near[b] - near[a])
+  const best = order[0]
+  const enough = (i: number) => bins[i].w / (px.length / 4) >= 0.003
+  const colour = !enough(best) ? null : (bins[best].c.map((x) => x / bins[best].w) as Rgb)
+  // the next most striking hues, each at least 45° from those taken, and not a mere speck beside the first
+  const taken = [best]
+  for (const i of order.slice(1)) {
+    if (taken.length === 3 || !colour) break
+    const apart = taken.every((j) => Math.min(Math.abs(i - j), 24 - Math.abs(i - j)) >= 3)
+    if (apart && enough(i) && near[i] >= near[best] * 0.08) taken.push(i)
+  }
+  const others = taken.slice(1).map((i) => bins[i].c.map((x) => x / bins[i].w) as Rgb)
   const kind =
     white / total > 0.45 && white > black && white > colourful ? 'white'
     : black / total > 0.5 && black > colourful ? 'black'
     : colour && colourful / total > 0.12 ? 'colour'
     // hardly any colour: a black and white picture, by how bright it is
     : bright / total > 0.5 ? 'white' : bright / total < 0.03 ? 'black' : 'grey'
-  return { kind, colour }
+  return { kind, colour, others }
 }
 
 const GREY: Rgb = [0.5, 0.5, 0.5]
@@ -85,13 +93,39 @@ function onDark(c: Rgb): Rgb {
 /** The highlight on a white background: darkened until it reads. */
 const onLight = (c: Rgb) => (luminance(c) > 0.13 ? at(c, 0.13, 0) : c)
 
-function palette({ kind, colour }: ReturnType<typeof look>): Palette {
+/** The same colour with its hue turned by `deg`. */
+function turn(c: Rgb, deg: number): Rgb {
+  const [r, g, b] = c.map((x) => toSrgb(Math.min(1, x)) / 255)
+  const max = Math.max(r, g, b)
+  const min = Math.min(r, g, b)
+  const l = (max + min) / 2
+  const d = max - min
+  if (!d) return c
+  const s = d / (1 - Math.abs(2 * l - 1))
+  let h = max === r ? ((g - b) / d + 6) % 6 : max === g ? (b - r) / d + 2 : (r - g) / d + 4
+  h = (((h * 60 + deg) % 360) + 360) % 360
+  const k = (n: number) => (n + h / 30) % 12
+  const f = (n: number) => l - s * Math.min(l, 1 - l) * Math.max(-1, Math.min(k(n) - 3, 9 - k(n), 1))
+  return [f(0), f(8), f(4)].map(toLinear) as Rgb
+}
+
+/** Three colours of the cover for the bars: its most striking ones; a cover of one colour gives that
+ *  colour and its neighbours, one of hardly any colour shades of grey. */
+function tones(colour: Rgb | null, others: Rgb[]): { tones: string[]; tonesLight: string[] } {
+  if (!colour) return { tones: ['#f4f4f5', '#a1a1aa', '#d4d4d8'], tonesLight: ['#27272a', '#71717a', '#52525b'] }
+  const all = [colour, ...others]
+  for (const deg of [40, -40]) if (all.length < 3) all.push(turn(colour, deg))
+  return { tones: all.map((c) => css(onDark(c))), tonesLight: all.map((c) => css(onLight(at(c, 0.2, 0)))) }
+}
+
+function palette({ kind, colour, others }: ReturnType<typeof look>): Palette {
   const bright = css(onDark(colour ?? GREY))
   const c = colour ?? GREY
-  if (kind === 'white') return { light: true, top: '#ffffff', bottom: '#efeff1', solid: '#ffffff', raised: '#f4f4f5', accent: colour ? css(onLight(colour)) : '#3f3f46', bright }
-  if (kind === 'black') return { light: false, top: '#161617', bottom: '#050505', solid: '#101011', raised: '#1c1c1e', accent: bright, bright }
+  const bars = tones(colour, others)
+  if (kind === 'white') return { light: true, top: '#ffffff', bottom: '#efeff1', solid: '#ffffff', raised: '#f4f4f5', accent: colour ? css(onLight(colour)) : '#3f3f46', bright, ...bars }
+  if (kind === 'black') return { light: false, top: '#161617', bottom: '#050505', solid: '#101011', raised: '#1c1c1e', accent: bright, bright, ...bars }
   const ground = kind === 'grey' ? GREY : c
-  return { light: false, top: css(at(ground, 0.05, 0.2)), bottom: css(at(ground, 0.014, 0.2)), solid: css(at(ground, 0.022, 0.35)), raised: css(at(ground, 0.04, 0.35)), accent: bright, bright }
+  return { light: false, top: css(at(ground, 0.05, 0.2)), bottom: css(at(ground, 0.014, 0.2)), solid: css(at(ground, 0.022, 0.35)), raised: css(at(ground, 0.04, 0.35)), accent: bright, bright, ...bars }
 }
 
 export function coverPalette(albumId: number, v?: number): Promise<Palette | null> {

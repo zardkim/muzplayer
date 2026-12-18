@@ -26,7 +26,7 @@ muzplayer reads your NAS music folder as it is and shows it like a streaming app
 ## Features
 
 - **Library:** albums, artists, songs, covers, genres and folders; search (Korean initial-consonant search too); albums sorted into regular, unofficial, compilation and soundtrack; Hi-Res and Lossless badges. Likes, ratings and history follow a file that is moved
-- **Now playing:** on a PC the whole window takes the colours of the playing song's cover, with bars that move with the music (two shapes, 12 colours)
+- **Now playing:** on a PC the whole window takes the colours of the playing song's cover, with bars that move with the music (click them for one, two or three of the cover's colours, a rainbow, or off)
 - **Player:** synced lyrics (.lrc or tags; otherwise looked up through external integrations), an admin lyrics manager, gapless preloading, crossfade, ReplayGain, 10-band EQ, streaming quality, offline downloads
 - **For you:** mixes, stations, similar songs that keep playing, a wizard for smart playlists, random picks, likes and star ratings
 - **Playlists:** shared playlists, m3u / pls import and m3u8 export, copy or move between playlists

@@ -300,6 +300,17 @@ watch(
 // page); paused, it stays. The last song's stay until the next one's are known, so the one turns into
 // the other.
 const palette = computed(() => (ui.coverLit ? ui.coverPalette : null))
+// the song's colours for the bars, on a phone too (coverPalette keeps each cover's)
+let songFor = 0
+watch(
+  () => [player.current?.has_cover ? player.current.album_id : null, player.current?.cover_v] as const,
+  async ([albumId, v]) => {
+    const turn = ++songFor
+    const next = albumId ? await coverPalette(albumId, v) : null
+    if (turn === songFor) ui.songPalette = next
+  },
+  { immediate: true },
+)
 // audiobooks, music videos and the radio aren't about the song playing: the theme's colours there
 const PLAIN_PAGES = ['books', 'book', 'videos', 'video-playlist', 'radio']
 watch(() => PLAIN_PAGES.includes(String(route.name)), (on) => (ui.coverAway = on), { immediate: true })

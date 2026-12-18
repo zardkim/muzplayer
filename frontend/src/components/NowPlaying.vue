@@ -19,8 +19,7 @@ import LyricsPanel from './LyricsPanel.vue'
 import PlayerMenu from './PlayerMenu.vue'
 import QueueList from './QueueList.vue'
 import SeekBar from './SeekBar.vue'
-import SpectrumBars from './SpectrumBars.vue'
-import SpectrumPicker from './SpectrumPicker.vue'
+import SpectrumSwitch from './SpectrumSwitch.vue'
 import SpeedButton from './SpeedButton.vue'
 import Marquee from './Marquee.vue'
 
@@ -59,7 +58,7 @@ watch(
 const background = computed(() => (shades.value ? { '--np-top': shades.value.top, '--np-bottom': shades.value.bottom } : {}))
 
 // the bars (turned off: from Settings again)
-const barsShown = computed(() => appConfig.spectrum && ui.playerPrefs.spectrum !== 'off' && face.value !== 'queue')
+const barsShown = computed(() => appConfig.spectrum && face.value !== 'queue') // off: the button to turn them on again
 
 const lyricLine = computed(() => lyrics.line)
 const remaining = computed(() => Math.max(0, player.duration - (preview.value ?? player.currentTime)))
@@ -241,9 +240,8 @@ const repeatLabel = computed(() =>
       </div>
 
       <!-- where it is: elapsed, the file's format (and speed), what is left -->
-      <div v-if="barsShown" class="mt-4 flex flex-none items-end gap-1">
-        <SpectrumBars v-if="ui.playerPrefs.spectrum !== 'off'" :look="ui.playerPrefs.spectrum" class="h-9 min-w-0 flex-1 text-white/85" :style="{ color: coverTint }" />
-        <SpectrumPicker up class="-mr-2" :style="{ '--bars-own': coverTint || undefined }" />
+      <div v-if="barsShown" class="mt-4 flex flex-none items-end">
+        <SpectrumSwitch dark class="h-9 text-white/85" :class="ui.playerPrefs.spectrum !== 'off' ? 'w-full' : ''" :style="{ color: coverTint || undefined }" />
       </div>
       <div class="flex-none" :class="barsShown ? 'mt-2' : 'mt-5'">
         <SeekBar :value="player.currentTime" :max="player.duration" :label="t('player.seek')" @change="player.seek" @preview="(v) => (preview = v)" />

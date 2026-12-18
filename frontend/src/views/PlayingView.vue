@@ -15,8 +15,7 @@ import LikeButton from '../components/LikeButton.vue'
 import LyricsPanel from '../components/LyricsPanel.vue'
 import PageHeader from '../components/PageHeader.vue'
 import QueueList from '../components/QueueList.vue'
-import SpectrumBars from '../components/SpectrumBars.vue'
-import SpectrumPicker from '../components/SpectrumPicker.vue'
+import SpectrumSwitch from '../components/SpectrumSwitch.vue'
 import SpeedButton from '../components/SpeedButton.vue'
 import StarRating from '../components/StarRating.vue'
 import Marquee from '../components/Marquee.vue'
@@ -120,10 +119,7 @@ function videos() {
             </button>
           </span>
         </div>
-        <div v-if="!isIos || appConfig.spectrum" class="flex max-w-[620px] items-end gap-2">
-          <SpectrumBars v-if="ui.playerPrefs.spectrum !== 'off'" live :look="ui.playerPrefs.spectrum" class="h-12 min-w-0 flex-1 text-accent" />
-          <SpectrumPicker />
-        </div>
+        <SpectrumSwitch v-if="!isIos || appConfig.spectrum" live class="h-12 max-w-[620px] text-accent" :class="ui.playerPrefs.spectrum !== 'off' ? 'w-full' : 'self-start'" />
       </div>
     </section>
 
