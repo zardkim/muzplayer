@@ -446,15 +446,15 @@ def library_search(
     named = like(q.strip())
 
     genre_rows = db.execute(
-        select(Genre.id, Genre.name, func.count(Track.id).filter(*songs).label("n"), func.count(Track.id))
+        select(Genre.id, Genre.name, Genre.name_ko, func.count(Track.id).filter(*songs).label("n"), func.count(Track.id))
         .join(TrackGenre, TrackGenre.genre_id == Genre.id)
         .join(Track, (Track.id == TrackGenre.track_id) & listed_tracks())
         .group_by(Genre.id)
-        .having(or_(func.count(Track.id).filter(*songs) > 0, Genre.name.ilike(named)))
+        .having(or_(func.count(Track.id).filter(*songs) > 0, Genre.name.ilike(named), Genre.name_ko.ilike(named)))
         .order_by(literal_column("n").desc(), func.lower(Genre.name))
         .limit(LIBRARY_FOUND)
     ).all()
-    genres = [{"id": i, "name": n, "match_count": m, "track_count": c} for i, n, m, c in genre_rows]
+    genres = [{"id": i, "name": n, "name_ko": k, "match_count": m, "track_count": c} for i, n, k, m, c in genre_rows]
 
     # a folder: where songs are (their file's folder, as on the folders page: NFC)
     is_nfc = Track.file_path.op("IS", is_comparison=True)(literal_column("NFC NORMALIZED"))

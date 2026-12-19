@@ -544,7 +544,7 @@ def _identify(source: dict, info: dict) -> tuple[dict, str | None, Path | None]:
         album = db.get(Album, track.album_id if track and track.album_id else source["album_id"]) if (track or source["album_id"]) else None
         if track is not None:
             album_artist = db.get(Artist, album.album_artist_id) if album and album.album_artist_id else None
-            genre = db.scalar(select(Genre.name).join(TrackGenre, TrackGenre.genre_id == Genre.id).where(TrackGenre.track_id == track.id).limit(1))
+            genre = db.scalar(select(Genre.name).join(TrackGenre, TrackGenre.genre_id == Genre.id).where(TrackGenre.track_id == track.id).order_by(TrackGenre.position).limit(1))
             tags = {
                 "title": track.title, "artist": (track.artist_text or "").replace(" / ", ", "), "album": album.title if album else "",
                 "album_artist": album_artist.name if album_artist else (track.artist_text or ""),

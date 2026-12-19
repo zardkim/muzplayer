@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import { genreLabel, genreText } from '../genreNames'
 import { computed, onMounted, onUnmounted, ref, watch } from 'vue'
 import { useI18n } from 'vue-i18n'
 import { api, query } from '../api'
@@ -46,7 +47,7 @@ watch(q, () => {
 onUnmounted(() => clearTimeout(timer))
 const shownGenres = computed(() => {
   const text = q.value.trim().toLowerCase()
-  return [...genres.value].sort((a, b) => b.track_count - a.track_count).filter((g) => !text || g.name.toLowerCase().includes(text))
+  return [...genres.value].sort((a, b) => b.track_count - a.track_count).filter((g) => !text || genreText(g.name).toLowerCase().includes(text))
 })
 const searchable = computed(() => props.kind !== 'decade')
 </script>
@@ -75,7 +76,7 @@ const searchable = computed(() => props.kind !== 'decade')
         <template v-else-if="kind === 'genre'">
           <li v-for="g in shownGenres" :key="g.id">
             <button type="button" class="flex w-full items-center gap-3 rounded-xl px-3 py-3 text-left hover:bg-surface" @click="emit('pick', { genre_id: g.id })">
-              <span class="min-w-0 flex-1 truncate text-[16px]">{{ g.name }}</span><span class="text-[13px] text-muted">{{ t('common.tracks', g.track_count) }}</span>
+              <span class="min-w-0 flex-1 truncate text-[16px]">{{ genreLabel(g.name) }}</span><span class="text-[13px] text-muted">{{ t('common.tracks', g.track_count) }}</span>
             </button>
           </li>
         </template>

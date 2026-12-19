@@ -21,7 +21,7 @@ from sqlalchemy import delete, exists, func, insert, or_, select, text, update
 from sqlalchemy.dialects.postgresql import insert as pg_insert
 from sqlalchemy.orm import Session, aliased, defer
 
-from . import artist_links, search_index
+from . import artist_links, genre_dict, search_index
 from .lyrics import lyrics_in_tags
 from .config import settings
 from .library_paths import chosen_lrc, extract_top, library_path, library_rel
@@ -501,10 +501,19 @@ class _Cache:
         row.kind, row.source = kind, source[:200]  # the folder kind changed between chart and theme
         return row.id
 
+    def genres_of(self, tags: list[str]) -> list[int]:
+        """The genres of a song's genre tags, in order (genre_dict: "R&B, POP" is R&B and Pop)."""
+        out: list[int] = []
+        for tag in tags:
+            for name in genre_dict.names(tag[:500], self.aliases["genre"]):
+                if (gid := self.genre(name[:200])) not in out:
+                    out.append(gid)
+        return out
+
     def genre(self, name: str) -> int:
-        name = self.aliases["genre"].get(name, name)
         if name not in self.genres:
-            row = Genre(name=name)
+            slug, ko, sort = genre_dict.info(name)
+            row = Genre(name=name, name_ko=ko, slug=slug, sort=sort)
             self.db.add(row)
             self.db.flush()
             self.genres[name] = row.id
@@ -568,7 +577,7 @@ def _store(
     """Writes a batch of read files with a few statements instead of several per file.
     Returns (rel, track, is_new) for each; existing is left alone until the caller commits."""
     done: list[tuple[str, Track, bool]] = []
-    genres: list[tuple[Track, set[int]]] = []
+    genres: list[tuple[Track, list[int]]] = []
     for rel, path, st, place, raw, info in items:
         track = existing.get(rel)
         is_new = track is None
@@ -578,7 +587,7 @@ def _store(
             db.add(track)
         track.file_size, track.file_mtime, track.missing_at = st.st_size, st.st_mtime, None
         _apply_tags(cache, track, raw, info, path, place, cover_tries)
-        genres.append((track, {cache.genre(g[:200]) for g in _pick(raw, "genre")}))
+        genres.append((track, cache.genres_of(_pick(raw, "genre"))))
         done.append((rel, track, is_new))
     db.flush()
     changed = [t.id for (_, t, is_new) in done if not is_new]
@@ -587,7 +596,7 @@ def _store(
         db.execute(
             delete(TrackGenre).where(TrackGenre.track_id.in_(changed)).execution_options(synchronize_session=False)
         )
-    rows = [{"track_id": t.id, "genre_id": g} for t, ids in genres for g in ids]
+    rows = [{"track_id": t.id, "genre_id": g, "position": i} for t, ids in genres for i, g in enumerate(ids)]
     if rows:
         db.execute(insert(TrackGenre), rows)
     return done

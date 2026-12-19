@@ -22,6 +22,7 @@ from pydantic import BaseModel, Field, StringConstraints, field_validator, model
 from sqlalchemy import Select, and_, case, exists, func, literal, not_, or_, select, true
 from sqlalchemy.orm import Session
 
+from . import genre_dict
 from .models import Album, Chart, Favorite, Genre, PlayCount, PlayHistory, Track, TrackArtist, TrackGenre, TrackRating
 
 MAX_LIMIT = 500
@@ -99,9 +100,7 @@ def _condition(rule: Rule, user_id: int):
     plays = func.coalesce(PlayCount.plays, 0)
     match rule.field:
         case "genre":
-            has = exists().where(
-                TrackGenre.track_id == Track.id, TrackGenre.genre_id == Genre.id, func.lower(Genre.name) == v.strip().lower()
-            )
+            has = _has_genre([v])
             return has if op == "is" else not_(has)
         case "artist":
             from .api.library import like  # same escaping as search
@@ -196,8 +195,12 @@ class Taste(BaseModel):
 
 
 def _has_genre(names: list[str]):
+    """Songs of any of these genres, by name in English or Korean, any case; also a name as an older
+    version kept it ("발라드(Ballad)", "R&B / Soul": genre_dict)."""
+    keys = {k.lower() for n in names for k in [n.strip(), *genre_dict.names(n)] if k}
     return exists().where(
-        TrackGenre.track_id == Track.id, TrackGenre.genre_id == Genre.id, func.lower(Genre.name).in_([n.lower() for n in names])
+        TrackGenre.track_id == Track.id, TrackGenre.genre_id == Genre.id,
+        or_(func.lower(Genre.name).in_(keys), func.lower(Genre.name_ko).in_(keys)),
     )
 
 

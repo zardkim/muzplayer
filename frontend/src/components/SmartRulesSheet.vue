@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import { genreLabel } from '../genreNames'
 import { onMounted, ref } from 'vue'
 import { useI18n } from 'vue-i18n'
 import { Plus, X } from '@lucide/vue'
@@ -132,7 +133,7 @@ async function save() {
           <X :size="18" />
         </button>
       </div>
-      <datalist id="smart-genres"><option v-for="g in genres" :key="g" :value="g" /></datalist>
+      <datalist id="smart-genres"><option v-for="g in genres" :key="g" :value="g">{{ genreLabel(g) }}</option></datalist>
       <button v-if="rules.rules.length < 20" type="button" class="flex h-10 items-center gap-1 self-start rounded-full border border-line-strong px-3.5 text-[14px]" @click="rules.rules.push(fresh('genre'))">
         <Plus :size="16" />{{ t('smart.addRule') }}
       </button>

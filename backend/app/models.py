@@ -293,10 +293,16 @@ class MergeNotSame(Base):
 
 
 class Genre(Base):
+    """One genre. Those of genre_dict.GENRES are named in English (name) and Korean (name_ko), with a
+    slug and their place (sort); a name no one knows is one as tagged, the rest empty."""
+
     __tablename__ = "genres"
 
     id: Mapped[int] = mapped_column(primary_key=True)
     name: Mapped[str] = mapped_column(String(200), unique=True)
+    name_ko: Mapped[str | None] = mapped_column(String(200))
+    slug: Mapped[str | None] = mapped_column(String(40), unique=True)
+    sort: Mapped[int | None] = mapped_column(SmallInteger)
 
 
 class TrackGenre(Base):
@@ -306,6 +312,7 @@ class TrackGenre(Base):
     genre_id: Mapped[int] = mapped_column(
         ForeignKey("genres.id", ondelete="CASCADE"), primary_key=True, index=True
     )
+    position: Mapped[int] = mapped_column(SmallInteger, default=0, server_default="0")  # the tag's order: 0 is shown first
 
 
 class Playlist(Base):

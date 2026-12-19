@@ -663,7 +663,7 @@ def set_bugs(artist_id: int, body: BugsLinkIn, user: User = Depends(admin_user),
 def list_genres(request: Request, _: User = Depends(current_user), db: Session = Depends(get_db, scope="function")):
     def build():
         rows = db.execute(
-            select(Genre.id, Genre.name, func.count(Track.id))
+            select(Genre.id, Genre.name, Genre.name_ko, func.count(Track.id))
             .join(TrackGenre, TrackGenre.genre_id == Genre.id)
             .join(Track, and_(Track.id == TrackGenre.track_id, listed_tracks()))
             .group_by(Genre.id)
@@ -689,7 +689,7 @@ def list_genres(request: Request, _: User = Depends(current_user), db: Session =
             covers.setdefault(genre_id, []).append({"id": album_id, "v": v})
         return {
             "items": [
-                {"id": i, "name": n, "track_count": c, "covers": covers.get(i, [])} for i, n, c in rows
+                {"id": i, "name": n, "name_ko": k, "track_count": c, "covers": covers.get(i, [])} for i, n, k, c in rows
             ]
         }
 

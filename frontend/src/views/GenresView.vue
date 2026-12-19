@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import { genreLabel, genreText } from '../genreNames'
 import { computed, onMounted, onUnmounted, ref, watch } from 'vue'
 import { useI18n } from 'vue-i18n'
 import { ArrowDownUp, Check, GalleryHorizontalEnd, Shapes } from '@lucide/vue'
@@ -109,10 +110,10 @@ function wash(name: string) {
 }
 
 const q = useListSearch()
-const found = computed(() => items.value.filter((g) => matches(g.name, q.value)))
+const found = computed(() => items.value.filter((g) => matches(genreText(g.name), q.value)))
 const sorted = computed(() =>
   sort.value === 'size'
-    ? [...found.value].sort((a, b) => b.track_count - a.track_count || a.name.localeCompare(b.name))
+    ? [...found.value].sort((a, b) => b.track_count - a.track_count || genreLabel(a.name).localeCompare(genreLabel(b.name)))
     : found.value,
 )
 // a few screenfuls first, more as the end comes near (a library can have hundreds of genres, each
@@ -195,7 +196,7 @@ const style = computed({
           :style="tint(g.name)"
         >
           <span class="relative z-10 flex flex-col p-4" :class="i < wide ? 'md:p-5' : ''">
-            <span class="font-bold leading-tight [text-wrap:balance]" :class="i < wide ? 'text-[26px] md:text-[30px]' : 'text-[20px]'">{{ g.name }}</span>
+            <span class="font-bold leading-tight [text-wrap:balance]" :class="i < wide ? 'text-[26px] md:text-[30px]' : 'text-[20px]'">{{ genreLabel(g.name) }}</span>
             <span class="mt-1 text-[13px] font-medium text-muted">{{ t('common.tracks', g.track_count) }}</span>
           </span>
           <!-- the genre's biggest albums, fanned out in the corner -->
@@ -240,7 +241,7 @@ const style = computed({
           <span class="absolute inset-0 bg-black/60 transition-colors group-hover:bg-black/50" aria-hidden="true" />
           <span class="relative flex h-full flex-col items-center justify-center gap-1.5 px-2 text-center sm:gap-2">
             <component :is="genreIcon(g.name)" class="size-9 sm:size-12" :stroke-width="1.5" aria-hidden="true" />
-            <span class="line-clamp-2 text-[13px] font-semibold leading-tight [text-wrap:balance] sm:text-[15px]">{{ g.name }}</span>
+            <span class="line-clamp-2 text-[13px] font-semibold leading-tight [text-wrap:balance] sm:text-[15px]">{{ genreLabel(g.name) }}</span>
             <span class="text-[11px] text-white/70 sm:text-[12px]">{{ t('common.tracks', g.track_count) }}</span>
           </span>
           <span v-if="picking" class="absolute right-2 top-2 z-20 grid size-7 place-items-center rounded-full border-2" :class="isPicked(g) ? 'border-white bg-accent text-white' : 'border-white bg-black/25'"><Check v-if="isPicked(g)" :size="16" :stroke-width="2.5" /></span>

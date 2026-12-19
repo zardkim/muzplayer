@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import { genreLabel } from '../genreNames'
 import { computed, onMounted, ref } from 'vue'
 import { useI18n } from 'vue-i18n'
 import { X } from '@lucide/vue'
@@ -31,10 +32,10 @@ const lines = computed(() => {
   if (!x) return []
   const artists = (ids: number[]) => ids.map((i) => names.value.get(i)).filter(Boolean).join(', ')
   return [
-    [t('smartWizard.q.genres'), x.genres.join(', ')],
+    [t('smartWizard.q.genres'), x.genres.map(genreLabel).join(', ')],
     [t('smartWizard.q.artists'), artists(x.artists)],
     [t('smartWizard.q.decades'), x.decades.map((d) => t('smartWizard.decade', { n: d })).join(', ')],
-    [t('smartWizard.excludeGenres'), x.exclude_genres.join(', ')],
+    [t('smartWizard.excludeGenres'), x.exclude_genres.map(genreLabel).join(', ')],
     [t('smartWizard.excludeArtists'), artists(x.exclude_artists)],
   ].filter(([, v]) => v)
 })

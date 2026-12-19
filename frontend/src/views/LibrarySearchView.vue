@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import { genreLabel } from '../genreNames'
 import { computed, nextTick, onMounted, ref, watch } from 'vue'
 import { useRoute, useRouter } from 'vue-router'
 import { useI18n } from 'vue-i18n'
@@ -114,7 +115,7 @@ const heading = 'flex items-center gap-1 self-start text-lg font-bold'
             :key="g.id"
             :to="{ name: 'tracks', query: { genre: g.id } }"
             class="flex h-11 items-center gap-1.5 rounded-full border border-line-strong px-[18px] text-base font-light hover:border-ink"
-          >#{{ g.name }}<span v-if="g.match_count" class="text-[13px] text-muted">{{ t('libSearch.matching', { n: g.match_count }) }}</span></RouterLink>
+          >#{{ genreLabel(g.name) }}<span v-if="g.match_count" class="text-[13px] text-muted">{{ t('libSearch.matching', { n: g.match_count }) }}</span></RouterLink>
         </div>
       </section>
       <section v-if="found.folders.length" class="flex flex-col gap-1">

@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import { genreLabel } from '../genreNames'
 import { computed, onMounted, ref, watch } from 'vue'
 import { useI18n } from 'vue-i18n'
 import { ChevronLeft, Search, X } from '@lucide/vue'
@@ -204,7 +205,7 @@ function next() {
       <p v-if="hadTaste && at === 0 && !tasteOnly" class="rounded-xl bg-surface px-3.5 py-2.5 text-[13px] text-muted">{{ t('smartWizard.shared') }}</p>
 
       <div v-if="step === 'genres'" class="flex flex-wrap gap-2">
-        <ChoiceChip v-for="g in genreChips" :key="g" small :active="taste.genres.includes(g)" @click="toggle(taste.genres, g)">{{ g }}</ChoiceChip>
+        <ChoiceChip v-for="g in genreChips" :key="g" small :active="taste.genres.includes(g)" @click="toggle(taste.genres, g)">{{ genreLabel(g) }}</ChoiceChip>
       </div>
 
       <template v-else-if="step === 'artists' || step === 'exclude'">
@@ -212,7 +213,7 @@ function next() {
           <template v-if="suggested.genres.length">
             <h4 class="text-[14px] font-semibold">{{ t('smartWizard.excludeGenres') }}</h4>
             <div class="flex flex-wrap gap-2">
-              <ChoiceChip v-for="g in excludeGenreChips" :key="g" small :active="taste.exclude_genres.includes(g)" @click="toggle(taste.exclude_genres, g)">{{ g }}</ChoiceChip>
+              <ChoiceChip v-for="g in excludeGenreChips" :key="g" small :active="taste.exclude_genres.includes(g)" @click="toggle(taste.exclude_genres, g)">{{ genreLabel(g) }}</ChoiceChip>
             </div>
           </template>
           <h4 class="text-[14px] font-semibold">{{ t('smartWizard.excludeArtists') }}</h4>

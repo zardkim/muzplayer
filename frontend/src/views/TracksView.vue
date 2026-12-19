@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import { genreLabel } from '../genreNames'
 import { computed, onMounted, ref } from 'vue'
 import { useRoute, useRouter } from 'vue-router'
 import { useI18n } from 'vue-i18n'
@@ -54,7 +55,7 @@ onMounted(async () => {
   load()
   if (genreId) {
     const g = await api<{ items: Genre[] }>('/genres').catch(() => ({ items: [] }))
-    genreName.value = g.items.find((x) => x.id === genreId)?.name ?? ''
+    genreName.value = genreLabel(g.items.find((x) => x.id === genreId)?.name ?? '')
   }
 })
 

@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import { genreLabel } from '../genreNames'
 import { computed, onMounted, reactive, ref } from 'vue'
 import { useRoute, useRouter } from 'vue-router'
 import { useI18n } from 'vue-i18n'
@@ -237,7 +238,7 @@ function submit(q: string = text.value) {
             :key="g.id"
             :to="{ name: 'tracks', query: { genre: g.id } }"
             class="flex h-11 items-center rounded-full border border-line-strong px-[18px] text-base font-light hover:border-ink"
-          >#{{ g.name }}</RouterLink>
+          >#{{ genreLabel(g.name) }}</RouterLink>
         </div>
       </section>
       <section v-if="artists.length" class="flex flex-col gap-3.5">
