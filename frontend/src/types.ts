@@ -184,6 +184,8 @@ export interface BookProgress {
   position: number // seconds on the whole-book timeline
   finished: boolean
   updated_at: string
+  started_at?: string | null
+  finished_at?: string | null // when it was last listened to the end
 }
 
 export interface Book {
@@ -216,6 +218,11 @@ export interface BookDetail extends Book {
   language: string
   isbn: string
   asin: string
+  tags: string[]
+  published_date: string // as Audiobookshelf has it ("2008-03-01"), else ""
+  more_series: { name: string; seq: string }[]
+  explicit: boolean
+  abridged: boolean
   chapters: Chapter[]
   files: { duration: number; offset: number }[] // play order; offset = start on the book timeline
 }

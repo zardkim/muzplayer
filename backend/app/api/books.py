@@ -28,7 +28,7 @@ def books_enabled() -> None:
 def progress_out(p: BookProgress | None) -> dict | None:
     if p is None:
         return None
-    return {"position": p.position, "finished": p.finished, "updated_at": p.updated_at}
+    return {"position": p.position, "finished": p.finished, "updated_at": p.updated_at, "started_at": p.started_at, "finished_at": p.finished_at}
 
 
 def book_out(book: Book, progress: BookProgress | None) -> dict:
@@ -62,6 +62,7 @@ def list_books(
     author: str = "",
     series: str = "",
     sort: str = Query("title", pattern="^(title|author|recent)$"),
+    status: str = Query("all", pattern="^(all|new|listening|finished)$"),
     limit: int = Query(60, ge=1, le=500),
     offset: int = Query(0, ge=0),
     user: User = Depends(current_user),
@@ -77,6 +78,14 @@ def list_books(
         conds.append(Book.authors.ilike(like(author)))
     if series:
         conds.append(Book.series == series)
+    if status != "all":  # this person's: not started, being listened to, finished
+        mine = select(BookProgress.book_id).where(BookProgress.user_id == user.id)
+        started = mine.where(or_(BookProgress.finished, BookProgress.position > 0))
+        conds.append(
+            Book.id.not_in(started) if status == "new"
+            else Book.id.in_(mine.where(BookProgress.finished)) if status == "finished"
+            else Book.id.in_(mine.where(~BookProgress.finished, BookProgress.position > 0))
+        )
     order = {
         "title": [func.lower(Book.title)],
         "author": [func.lower(Book.authors), Book.series, Book.series_seq, func.lower(Book.title)],
@@ -138,6 +147,11 @@ def get_book(book_id: int, user: User = Depends(current_user), db: Session = Dep
         "language": book.language,
         "isbn": book.isbn,
         "asin": book.asin,
+        "tags": book.tags or [],
+        "published_date": book.published_date,
+        "more_series": book.more_series or [],
+        "explicit": book.explicit,
+        "abridged": book.abridged,
         "chapters": book.chapters or [],
         # paths stay on the server: the player only needs the timeline
         "files": [{"duration": f["duration"], "offset": f["offset"]} for f in book.files or []],
@@ -184,7 +198,12 @@ def save_progress(book_id: int, body: ProgressIn, user: User = Depends(current_u
         row = BookProgress(user_id=user.id, book_id=book.id)
         db.add(row)
     row.position = min(body.position, book.duration or body.position)
+    if body.finished and not row.finished:
+        row.finished_at = now()
+    elif not body.finished:
+        row.finished_at = None
     row.finished = body.finished
+    row.started_at = row.started_at or now()
     row.updated_at = now()
     db.commit()
     return progress_out(row)

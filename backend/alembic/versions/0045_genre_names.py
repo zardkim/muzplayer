@@ -38,12 +38,14 @@ def upgrade() -> None:
         songs.setdefault(track_id, []).append(genre_id)
 
     by_name = {name: gid for gid, name in old.items()}
+    named: set[str] = set()
 
     def genre(name: str) -> int:
         slug, ko, sort = genre_dict.info(name)
         if name not in by_name:
             by_name[name] = db.execute(sa.text('INSERT INTO genres (name) VALUES (:n) RETURNING id'), {'n': name}).scalar_one()
-        if slug:
+        if slug and name not in named:  # once per genre (not once per song: slow on a big library)
+            named.add(name)
             db.execute(sa.text('UPDATE genres SET name_ko = :k, slug = :s, sort = :o WHERE id = :i'),
                        {'k': ko, 's': slug, 'o': sort, 'i': by_name[name]})
         return by_name[name]

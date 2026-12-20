@@ -40,6 +40,26 @@ const started = computed(() => !!progress.value && !progress.value.finished && p
 const pct = computed(() => (book.value?.duration ? Math.min(100, (position.value / book.value.duration) * 100) : 0))
 const current = computed(() => (isOpen.value ? player.chapterIndex : -1))
 // "more" only when the description would be cut at three lines
+const day = (v: string | null | undefined) => (v ? new Date(v).toLocaleDateString() : '')
+// what is known about the book (Audiobookshelf brings most of it), and when this person started and finished it
+const details = computed(() => {
+  const b = book.value
+  if (!b) return []
+  const p = progress.value
+  return [
+    [t('books.genres'), b.genres.join(', ')],
+    [t('books.tags'), (b.tags ?? []).join(', ')],
+    [t('books.otherSeries'), (b.more_series ?? []).map((s) => (s.seq ? t('books.seriesSeq', { name: s.name, n: s.seq }) : s.name)).join(', ')],
+    [t('books.publisher'), b.publisher],
+    [t('books.published'), b.published_date || (b.published_year ? String(b.published_year) : '')],
+    [t('books.language'), b.language],
+    [t('books.isbn'), b.isbn],
+    [t('books.asin'), b.asin],
+    ['', [b.abridged && t('books.abridged'), b.explicit && t('books.explicit')].filter(Boolean).join(' · ')],
+    [t('books.startedOn'), day(p?.started_at)],
+    [t('books.finishedOn'), p?.finished ? day(p?.finished_at) : ''],
+  ].filter(([, v]) => v)
+})
 const longDescription = computed(() => {
   const d = book.value?.description ?? ''
   return d.length > 160 || d.split('\n').length > 3
@@ -135,6 +155,16 @@ async function setFinished(finished: boolean) {
     <section v-if="book.description" class="flex flex-col gap-1.5">
       <p class="whitespace-pre-line text-[15px] font-light leading-relaxed" :class="expanded || !longDescription ? '' : 'line-clamp-3'">{{ book.description }}</p>
       <button v-if="longDescription" type="button" class="self-start text-[14px] text-accent" @click="expanded = !expanded">{{ expanded ? t('books.less') : t('books.more') }}</button>
+    </section>
+
+    <section v-if="details.length" class="flex flex-col gap-2">
+      <SectionTitle :title="t('books.details')" />
+      <dl class="grid grid-cols-[auto_1fr] gap-x-5 gap-y-2 text-[14px]">
+        <template v-for="d in details" :key="d[0]">
+          <dt class="font-light text-muted">{{ d[0] }}</dt>
+          <dd class="min-w-0 break-words">{{ d[1] }}</dd>
+        </template>
+      </dl>
     </section>
 
     <section v-if="book.chapters.length" class="flex flex-col gap-2">

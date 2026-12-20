@@ -462,6 +462,13 @@ class Book(Base):
     isbn: Mapped[str] = mapped_column(String(32), default="")
     asin: Mapped[str] = mapped_column(String(32), default="")
     language: Mapped[str] = mapped_column(String(64), default="")
+    # from Audiobookshelf: its tags, the full release date, the other series it is in
+    # ([{"name", "seq"}]), and whether it is explicit or abridged
+    tags: Mapped[list] = mapped_column(JSON, default=list, server_default="[]")
+    published_date: Mapped[str] = mapped_column(String(32), default="", server_default="")
+    more_series: Mapped[list] = mapped_column(JSON, default=list, server_default="[]")
+    explicit: Mapped[bool] = mapped_column(Boolean, default=False, server_default="false")
+    abridged: Mapped[bool] = mapped_column(Boolean, default=False, server_default="false")
     duration: Mapped[float] = mapped_column(Float, default=0)
     # [{"start", "end", "title"}], seconds on the whole-book timeline
     chapters: Mapped[list] = mapped_column(JSON, default=list)
@@ -487,6 +494,8 @@ class BookProgress(Base):
     book_id: Mapped[int] = mapped_column(ForeignKey("books.id", ondelete="CASCADE"), primary_key=True, index=True)
     position: Mapped[float] = mapped_column(Float, default=0)  # seconds on the whole-book timeline
     finished: Mapped[bool] = mapped_column(Boolean, default=False)
+    started_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))  # first listened
+    finished_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))  # when it was last listened to the end
     updated_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), server_default=func.now())
 
 

@@ -11,6 +11,8 @@ import PageHeader from '../components/PageHeader.vue'
 import LoadMore from '../components/LoadMore.vue'
 import SectionTitle from '../components/SectionTitle.vue'
 import LoadingIndicator from '../components/LoadingIndicator.vue'
+import ViewToggle from '../components/ViewToggle.vue'
+import { useUi } from '../stores/ui'
 
 const { t } = useI18n()
 const auth = useAuth()
@@ -21,6 +23,10 @@ const q = computed(() => str(route.query.q))
 const author = computed(() => str(route.query.author))
 const series = computed(() => str(route.query.series))
 const sort = computed(() => str(route.query.sort) || 'title')
+const STATUSES = ['all', 'new', 'listening', 'finished'] as const
+const status = computed(() => (STATUSES as readonly string[]).includes(str(route.query.status)) ? str(route.query.status) : 'all')
+const ui = useUi()
+const asList = computed(() => ui.views.books === 'list')
 const filtered = computed(() => !!(q.value || author.value || series.value))
 
 const text = ref(q.value)
@@ -28,6 +34,7 @@ const items = ref<Book[]>([])
 const total = ref(0)
 const listening = ref<Book[]>([])
 const recent = ref<Book[]>([])
+const finished = ref<Book[]>([])
 const loading = ref(false)
 const loaded = ref(false)
 
@@ -35,7 +42,7 @@ async function load() {
   loading.value = true
   try {
     const page = await api<Page<Book>>(
-      `/books${query({ q: q.value, author: author.value, series: series.value, sort: sort.value, limit: 120, offset: items.value.length })}`,
+      `/books${query({ q: q.value, author: author.value, series: series.value, sort: sort.value, status: status.value === 'all' ? undefined : status.value, limit: 120, offset: items.value.length })}`,
     )
     items.value.push(...page.items)
     total.value = page.total
@@ -50,6 +57,7 @@ onMounted(async () => {
     : [
         api<{ items: Book[] }>('/books/continue').then((r) => (listening.value = r.items)),
         api<Page<Book>>('/books?sort=recent&limit=12').then((r) => (recent.value = r.items)),
+        api<{ finished: Book[] }>('/books/mine').then((r) => (finished.value = r.finished.slice(0, 20))),
       ]
   await Promise.all([load(), ...extra]).catch(() => {})
   loaded.value = true
@@ -113,11 +121,31 @@ const chips = computed(() =>
         <SectionTitle :title="t('books.recent')" />
         <BookGrid :books="recent" row />
       </section>
+      <section v-if="finished.length" class="flex flex-col gap-3.5">
+        <SectionTitle :title="t('books.finishedBooks')" :to="{ name: 'books', query: { status: 'finished' } }" />
+        <BookGrid :books="finished" row />
+      </section>
     </template>
 
-    <section v-if="total" class="flex flex-col gap-3.5">
+    <section v-if="total || status !== 'all'" class="flex flex-col gap-3.5">
       <div class="flex flex-wrap items-center justify-between gap-2">
         <SectionTitle v-if="!filtered" :title="t('books.all')" />
+        <div class="flex items-center gap-2">
+          <div class="-mr-5 flex gap-1 overflow-x-auto pr-5 text-[14px] [scrollbar-width:none]" role="group" :aria-label="t('books.status')">
+            <button
+              v-for="s in STATUSES"
+              :key="s"
+              type="button"
+              class="h-8 flex-none rounded-full border px-3"
+              :class="status === s ? 'border-ink bg-ink text-on-ink' : 'border-line-strong font-light'"
+              :aria-pressed="status === s"
+              @click="router.replace({ query: { ...route.query, status: s === 'all' ? undefined : s } })"
+            >
+              {{ t(`books.status_${s}`) }}
+            </button>
+          </div>
+          <ViewToggle page="books" fallback="cover" :only="['list', 'cover']" />
+        </div>
         <div v-if="!series" class="-mr-5 flex gap-1 overflow-x-auto pr-5 text-[14px] [scrollbar-width:none]">
           <button
             v-for="s in sorts"
@@ -131,7 +159,8 @@ const chips = computed(() =>
           </button>
         </div>
       </div>
-      <BookGrid :books="items" />
+      <BookGrid :books="items" :list="asList" />
+      <p v-if="loaded && !items.length && !loading" class="font-light text-muted">{{ t('books.noneHere') }}</p>
       <LoadMore v-if="items.length < total" auto :loading="loading" @click="load" />
     </section>
     <p v-else-if="loaded && filtered" class="font-light text-muted">{{ t('search.noResults') }}</p>

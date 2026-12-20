@@ -161,11 +161,17 @@ def _converter(book: Book, media: dict):
     return convert
 
 
+def _when(ms) -> datetime | None:
+    """A time Audiobookshelf gives in milliseconds."""
+    return datetime.fromtimestamp(ms / 1000, UTC) if isinstance(ms, (int, float)) and ms > 0 else None
+
+
 def _apply_item(db: Session, client: AbsClient, book: Book, item_id: str, progress: dict[int, dict]) -> bool:
     """Imports one item into book. Returns whether a cover was saved."""
     media = client.get(f"/api/items/{item_id}?expanded=1").get("media") or {}
     meta = media.get("metadata") or {}
-    series = (meta.get("series") or [{}])[0] if meta.get("series") else {}
+    all_series = [s for s in meta.get("series") or [] if s.get("name")]
+    series = all_series[0] if all_series else {}
     year = re.match(r"\s*(\d{4})", str(meta.get("publishedYear") or meta.get("publishedDate") or ""))
     values = {
         "title": nfc(meta.get("title") or "")[:1000] or book.title,
@@ -181,6 +187,11 @@ def _apply_item(db: Session, client: AbsClient, book: Book, item_id: str, progre
         "isbn": (meta.get("isbn") or "")[:32],
         "asin": (meta.get("asin") or "")[:32],
         "language": (meta.get("language") or "")[:64],
+        "tags": [nfc(t)[:200] for t in media.get("tags") or [] if t][:30],
+        "published_date": str(meta.get("publishedDate") or "")[:32],
+        "more_series": [{"name": nfc(s["name"])[:500], "seq": str(s.get("sequence") or "")[:32]} for s in all_series[1:10]],
+        "explicit": bool(meta.get("explicit")) or None,
+        "abridged": bool(meta.get("abridged")) or None,
     }
     # only what Audiobookshelf actually has: an empty field there must not wipe what the
     # tags or folder names gave us (it often leaves e.g. the series number blank)
@@ -233,6 +244,8 @@ def _apply_item(db: Session, client: AbsClient, book: Book, item_id: str, progre
         row.position = position
         row.finished = bool(entry.get("isFinished"))
         row.updated_at = updated
+        row.started_at = _when(entry.get("startedAt")) or row.started_at
+        row.finished_at = (_when(entry.get("finishedAt")) or updated) if row.finished else None
         state["progress"] += 1
     return cover
 

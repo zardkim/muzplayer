@@ -9,6 +9,7 @@ import BaseModal from '../components/BaseModal.vue'
 import { errorMessage } from '../i18n'
 import { useLibrary } from '../stores/library'
 import { useUi } from '../stores/ui'
+import ViewToggle from '../components/ViewToggle.vue'
 import PageHeader from '../components/PageHeader.vue'
 import SelectPill from '../components/SelectPill.vue'
 import PlaylistImportSheet from '../components/PlaylistImportSheet.vue'
@@ -305,13 +306,14 @@ async function reload() {
       <LoadingIndicator v-if="!books" size="page" />
       <p v-else-if="!books.listening.length && !books.finished.length" class="font-light text-muted">{{ t('playlists.booksEmpty') }}</p>
       <template v-else>
+        <div class="flex justify-end"><ViewToggle page="books" fallback="cover" :only="['list', 'cover']" /></div>
         <section v-if="books.listening.length" class="flex flex-col gap-3.5">
           <h2 class="text-[20px] font-bold">{{ t('playlists.booksListening') }} <span class="text-[15px] font-normal text-muted">{{ books.listening.length }}</span></h2>
-          <BookGrid :books="books.listening" />
+          <BookGrid :books="books.listening" :list="ui.views.books === 'list'" />
         </section>
         <section v-if="books.finished.length" class="flex flex-col gap-3.5">
           <h2 class="text-[20px] font-bold">{{ t('playlists.booksFinished') }} <span class="text-[15px] font-normal text-muted">{{ books.finished.length }}</span></h2>
-          <BookGrid :books="books.finished" />
+          <BookGrid :books="books.finished" :list="ui.views.books === 'list'" />
         </section>
       </template>
     </template>
