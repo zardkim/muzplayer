@@ -1367,11 +1367,25 @@ export const usePlayer = defineStore('player', () => {
 
   watch(chapterIndex, () => mode.value === 'book' && updateMediaSession())
 
+  let pauseButtonAt = 0 // the lock screen's (or the phone's) last pause, and whether something played then
+  let pauseButtonIdle = false
   function logged(action: string, handler: MediaSessionActionHandler | null): MediaSessionActionHandler | null {
     if (!handler) return null
     return (d) => {
       plog('button', `${action} playing=${playing.value} active=${activated()} hidden=${document.hidden} session=${session?.state ?? '-'}`)
-      if (action === 'play' && phoneTouched()) return plog('button ignored', 'play from an alarm or call that came while nothing played')
+      const at = Date.now()
+      if (action === 'play' && document.hidden) {
+        // iPhone's own pair: when an alarm, a call or another app (Apple Music) takes the sound, it presses
+        // "pause" and at once "play" (within 0.1 s while playing; within seconds while already paused,
+        // a pause no one can press on the lock screen). Nobody pressed it: the music would start in the
+        // middle of the alarm or the call.
+        const paired = at - pauseButtonAt < (pauseButtonIdle ? 6000 : 1000)
+        if (paired || phoneTouched()) return plog('button ignored', paired ? `play ${at - pauseButtonAt} ms after a pause from the phone` : 'play from an alarm or call')
+      }
+      if (action === 'pause') {
+        pauseButtonAt = at
+        pauseButtonIdle = !playing.value
+      }
       handler(d)
     }
   }
