@@ -10,6 +10,7 @@ says whether the device took it (and why not), not only that it was sent.
 
 import json
 import logging
+import time
 import uuid
 from contextlib import suppress
 
@@ -119,13 +120,20 @@ async def send_command(body: CommandIn, user: User = Depends(current_user)):
         args = {**args, "track_ids": ids[:TRACKS_MAX]}
 
     command_id = uuid.uuid4().hex
-    message = {"type": "command", "id": command_id, "command": command, "args": args}
+    # sent_at: a page asleep in the background (an iPhone) gets it only when it wakes, maybe much
+    # later (a call, an alarm): the page drops one that old (frontend/src/remote.ts)
+    message = {"type": "command", "id": command_id, "command": command, "args": args, "sent_at": int(time.time() * 1000)}
+    log.info("remote: %s to device %s of user %s", command, device.device_id, user.id)
     if not await remote.hub.send(device, message):
         # the socket had gone since the lookup: the page was closed or reloaded just now
         remote.hub.disconnect(device)
         raise api_error(409, "device_not_connected")
 
     ack = await remote.hub.wait_ack(command_id)
+    if ack is None:
+        # no answer: the page is asleep. Taken back, so it doesn't run when the page wakes
+        with suppress(Exception):
+            await remote.hub.send(device, {"type": "cancel", "id": command_id})
     out = {
         "id": command_id,
         "command": command,

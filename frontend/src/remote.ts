@@ -2,6 +2,7 @@ import { ref, watch } from 'vue'
 import { api } from './api'
 import { i18n } from './i18n'
 import { native } from './native'
+import { plog } from './playerLog'
 import { loadStations } from './radio'
 import { usePlayer } from './stores/player'
 import { useUi } from './stores/ui'
@@ -122,7 +123,8 @@ function defaultName(): string {
 type Incoming =
   | { type: 'hello'; device_id: string; device_name: string }
   | { type: 'pong' }
-  | { type: 'command'; id: string; command: string; args?: Record<string, unknown> }
+  | { type: 'command'; id: string; command: string; args?: Record<string, unknown>; sent_at?: number }
+  | { type: 'cancel'; id: string }
 
 // this tab's connection, for Settings → connect: 'failing' after a few tries in a row (a reverse
 // proxy that doesn't pass WebSockets on is the usual reason)
@@ -330,7 +332,20 @@ async function runCommand(command: string, args: Record<string, unknown>): Promi
   }
 }
 
-async function onCommand(message: { id: string; command: string; args?: Record<string, unknown> }): Promise<void> {
+// A page asleep in the background (an iPhone with the screen off) gets a command only when it wakes,
+// perhaps much later: a call or an alarm wakes it, and a "play" from Siri long ago would start the
+// music then. The server takes back a command nobody answered in time ('cancel', right behind it);
+// one sent long ago (by the server's clock) is dropped too.
+const STALE_MS = 20_000
+const CANCEL_WAIT_MS = 150 // a 'cancel' queued behind the command, read first
+const cancelled = new Set<string>()
+
+async function onCommand(message: { id: string; command: string; args?: Record<string, unknown>; sent_at?: number }): Promise<void> {
+  const late = message.sent_at ? Date.now() - message.sent_at : 0
+  plog('remote', `${message.command} late=${Math.round(late / 1000)}s hidden=${document.hidden} playing=${usePlayer().playing}`)
+  if (late > STALE_MS) return plog('remote ignored', `${message.command}: sent ${Math.round(late / 1000)}s ago`)
+  await sleep(CANCEL_WAIT_MS)
+  if (cancelled.delete(message.id)) return plog('remote ignored', `${message.command}: taken back (the page was asleep)`)
   let ok = true
   let error: string | null = null
   try {
@@ -353,6 +368,10 @@ function onMessage(event: MessageEvent): void {
     return
   }
   if (message.type === 'command') void onCommand(message)
+  else if (message.type === 'cancel') {
+    cancelled.add(message.id)
+    if (cancelled.size > 50) cancelled.delete(cancelled.values().next().value as string)
+  }
 }
 
 function close(): void {
