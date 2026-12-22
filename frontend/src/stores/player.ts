@@ -177,11 +177,33 @@ export const usePlayer = defineStore('player', () => {
     if (Math.abs(outputChangedAt - cutAt) < 3000) cutAt = 0
     if (!playing.value) stale = true // the output changed while nothing played
   })
+  // An alarm (or a call) that came while nothing played: when it ends, iPhone may press "play" for the
+  // app that last played (the lock screen's), though nobody did. That press is ignored (phoneTouched).
+  let interruptedAt = 0
+  let interruptEndedAt = 0
+  let playingWhenInterrupted = false
+  function interruption(on: boolean) {
+    if (on && !interruptedAt) {
+      interruptedAt = Date.now()
+      playingWhenInterrupted = playing.value || Date.now() - outsidePauseAt < 3000
+    } else if (!on && interruptedAt) {
+      interruptedAt = 0
+      interruptEndedAt = Date.now()
+    }
+  }
+  /** A "play" from the lock screen that no one pressed: during an alarm or a call that came while nothing
+   *  played, or just after it, with the app in the background. */
+  function phoneTouched() {
+    if (playing.value || !document.hidden || playingWhenInterrupted) return false
+    // (the page asleep in the background may hear of the alarm only with the press itself)
+    return !!interruptedAt || session?.state === 'interrupted' || Date.now() - interruptEndedAt < 5000
+  }
   const sessionTells = !!session && 'state' in session
   if (session && sessionTells) {
     let was = session.state
     session.addEventListener?.('statechange', () => {
       plog('session', `${was} -> ${session.state} playing=${playing.value}`)
+      interruption(session.state === 'interrupted')
       if (session.state === 'interrupted') {
         if (playing.value || Date.now() - outsidePauseAt < 3000) {
           cutAt = playing.value ? Date.now() : outsidePauseAt
@@ -206,6 +228,7 @@ export const usePlayer = defineStore('player', () => {
     byCall = true
   }
   onSoundState((state) => {
+    if (!sessionTells) interruption(state === 'interrupted')
     if (state === 'interrupted') {
       graphCutAt = Date.now()
       if (!sessionTells && !playing.value && Date.now() - outsidePauseAt < 3000) graphCut()
@@ -1347,7 +1370,8 @@ export const usePlayer = defineStore('player', () => {
   function logged(action: string, handler: MediaSessionActionHandler | null): MediaSessionActionHandler | null {
     if (!handler) return null
     return (d) => {
-      plog('button', `${action} playing=${playing.value} active=${activated()} hidden=${document.hidden}`)
+      plog('button', `${action} playing=${playing.value} active=${activated()} hidden=${document.hidden} session=${session?.state ?? '-'}`)
+      if (action === 'play' && phoneTouched()) return plog('button ignored', 'play from an alarm or call that came while nothing played')
       handler(d)
     }
   }
