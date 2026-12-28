@@ -40,6 +40,10 @@ const tab = ref<'recent' | 'new' | 'playlists'>('recent')
 const rows = computed(() => homeSections(auth.user?.home_sections).filter((s) => s.on).map((s) => s.key))
 
 onMounted(async () => {
+  // all asked at once: each row fills in as its answer comes
+  api<CollectionsHome>('/collections/home').then((c) => (featured.value = c.hero), () => {})
+  api<{ items: Mix[] }>('/mixes').then((r) => (mixes.value = r.items), () => {})
+  if (appConfig.audiobooks) api<{ items: Book[] }>('/books/continue').then((r) => (listening.value = r.items), () => {})
   const [h, a] = await Promise.all([
     api<{ items: Track[] }>('/history?limit=100').catch(() => ({ items: [] })),
     api<Page<Album>>('/albums?sort=recent&limit=12').catch(() => ({ items: [], total: 0 })),
@@ -47,9 +51,6 @@ onMounted(async () => {
   history.value = h.items
   albums.value = a.items
   loaded.value = true
-  api<CollectionsHome>('/collections/home').then((c) => (featured.value = c.hero), () => {})
-  api<{ items: Mix[] }>('/mixes').then((r) => (mixes.value = r.items), () => {})
-  if (appConfig.audiobooks) listening.value = (await api<{ items: Book[] }>('/books/continue').catch(() => ({ items: [] }))).items
 })
 
 // chart tracks sit in hidden cover-only albums: treat them as single songs

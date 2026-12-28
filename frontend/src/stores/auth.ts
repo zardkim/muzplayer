@@ -29,14 +29,19 @@ export const useAuth = defineStore('auth', () => {
   const checked = ref(false)
   watch(user, remember)
 
-  async function fetchMe() {
-    try {
-      user.value = await api<User>('/auth/me')
-    } catch (e) {
-      user.value = e instanceof ApiError && e.status === 0 ? remembered() : null
-    } finally {
-      checked.value = true
-    }
+  // one answer for everyone asking at once (main.ts at start, the router's guard)
+  let asking: Promise<void> | null = null
+  function fetchMe() {
+    return (asking ??= (async () => {
+      try {
+        user.value = await api<User>('/auth/me')
+      } catch (e) {
+        user.value = e instanceof ApiError && e.status === 0 ? remembered() : null
+      } finally {
+        checked.value = true
+        asking = null
+      }
+    })())
   }
 
   async function login(username: string, password: string) {

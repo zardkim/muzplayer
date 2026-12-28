@@ -18,6 +18,7 @@ import logging
 import re
 import threading
 import time
+import urllib.error
 import urllib.parse
 from concurrent.futures import ThreadPoolExecutor
 from datetime import datetime, timedelta, timezone
@@ -231,6 +232,11 @@ class Unreachable(Exception):
         self.everywhere = everywhere
 
 
+def _too_many(exc: Exception) -> bool:
+    """A site saying "too many requests" (or refusing): the run stops rather than keep asking."""
+    return isinstance(exc, urllib.error.HTTPError) and exc.code in (403, 429)
+
+
 @lru_cache(maxsize=1024)
 def _match(provider: str, title: str, artist: str) -> str | None:
     """The site's id for the album with this title and artist (None: not there). Remembered, so the
@@ -257,6 +263,8 @@ def find_notes(title: str, artist: str) -> tuple[str, str] | None:
             text = fetch(provider, hit) if hit else None
         except Exception as exc:  # noqa: BLE001 - a site down or changed: the other may still answer
             log.warning("%s album notes for %r: %s", provider, q, exc)
+            if _too_many(exc):
+                raise Unreachable(True) from exc
             failed += 1
             continue
         if text:
@@ -291,6 +299,8 @@ def find_ratings(title: str, artist: str) -> dict:
             found = read(hit) if hit else None
         except Exception as exc:  # noqa: BLE001 - a site down or changed: the other may still answer
             log.warning("%s album ratings for %r: %s", provider, title, exc)
+            if _too_many(exc):
+                raise Unreachable(True) from exc
             failed += 1
             continue
         if found:
@@ -337,7 +347,8 @@ def _lookup() -> None:
                     found = find_notes(album.title, artist.name if artist else "")
                 except Unreachable as exc:
                     if exc.everywhere:
-                        return  # neither site answers: the next scan tries again
+                        return  # neither site answers (or one asks us to slow down): the next scan tries again
+                    time.sleep(LOOKUP_PAUSE)  # the sites aren't hurried after a failure either
                     continue  # one didn't: this album again next time
                 album = db.get(Album, album_id)
                 if album is None or album.description is not None:
@@ -375,6 +386,7 @@ def _lookup_ratings(db: Session) -> None:
         except Unreachable as exc:
             if exc.everywhere:
                 return
+            time.sleep(LOOKUP_PAUSE)
             continue
         album = db.get(Album, album_id)
         if album is None:

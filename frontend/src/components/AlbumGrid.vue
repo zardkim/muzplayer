@@ -19,7 +19,7 @@ const shown = useProgressive(() => props.albums)
 
 <template>
   <ul v-if="mode === 'list' && !row" class="flex flex-col">
-    <li v-for="a in shown" :key="a.id" class="group flex items-center gap-3.5 border-b border-surface py-2">
+    <li v-for="a in shown" :key="a.id" class="group flex items-center gap-3.5 border-b border-surface py-2 [contain-intrinsic-size:auto_73px] [content-visibility:auto]">
       <RouterLink :to="{ name: 'album', params: { id: a.id } }" class="flex min-w-0 flex-1 items-center gap-3.5">
         <CoverArt :album-id="a.id" :has-cover="a.has_cover" :version="a.cover_v" rounded="rounded-md" class="size-14 flex-none" />
         <span class="flex min-w-0 flex-1 flex-col">
@@ -52,7 +52,7 @@ const shown = useProgressive(() => props.albums)
           : 'grid grid-cols-2 gap-x-3 gap-y-6 sm:grid-cols-[repeat(auto-fill,minmax(190px,1fr))] sm:gap-x-5'
     "
   >
-    <div v-for="a in shown" :key="a.id" class="group relative flex min-w-0 flex-col gap-2" :class="row ? 'w-[140px] flex-none sm:w-40' : ''">
+    <div v-for="a in shown" :key="a.id" class="group relative flex min-w-0 flex-col gap-2" :class="row ? 'w-[140px] flex-none sm:w-40' : '[contain-intrinsic-block-size:auto_240px] [content-visibility:auto]'">
       <RouterLink :to="{ name: 'album', params: { id: a.id } }" class="flex flex-col gap-2">
         <CoverArt :album-id="a.id" :has-cover="a.has_cover" :version="a.cover_v" />
         <span class="flex min-w-0 flex-col">

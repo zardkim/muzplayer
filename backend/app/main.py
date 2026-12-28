@@ -6,6 +6,7 @@ from contextlib import asynccontextmanager
 from fastapi import FastAPI, HTTPException, Request
 from fastapi.responses import FileResponse, Response
 from fastapi.staticfiles import StaticFiles
+from starlette.middleware.gzip import DEFAULT_EXCLUDED_CONTENT_TYPES, GZipMiddleware
 
 from . import activity, artist_links, extract, search_index
 from .api import admin, auth, books, collections, extract as extract_api, library, lyrics_admin, marks, me, mixes, news, radio, remote, stations, taste, tokens, videos
@@ -61,6 +62,28 @@ class SecurityHeaders:
 
 app.add_middleware(activity.AdminChanges)  # the admin's log page
 app.add_middleware(SecurityHeaders)
+# pages, scripts and JSON go out compressed (a third or less over a phone's network); music,
+# video, pictures, downloads and byte ranges as they are
+class Compress:
+    """GZip, but never for a stream (a song, a transcode, a radio station relayed live: whatever its type)."""
+
+    def __init__(self, app):
+        self.app = app
+        self.gzip = GZipMiddleware(
+            app,
+            minimum_size=1024,
+            compresslevel=6,
+            exclude_content_types=(*DEFAULT_EXCLUDED_CONTENT_TYPES, "application/octet-stream", "application/x-tar", "application/ogg"),
+        )
+
+    async def __call__(self, scope, receive, send):
+        if scope["type"] == "http" and not scope["path"].endswith("/stream"):
+            await self.gzip(scope, receive, send)
+        else:
+            await self.app(scope, receive, send)
+
+
+app.add_middleware(Compress)
 
 API = "/api/v1"
 for module in (auth, library, collections, me, taste, marks, mixes, stations, videos, admin, books, radio, news, extract_api, lyrics_admin, remote, tokens):
@@ -80,7 +103,15 @@ def api_not_found(rest: str):
 # Built Vue app. Unknown paths fall back to index.html for client-side routing.
 index_file = settings.static_dir / "index.html"
 if index_file.exists():
-    app.mount("/assets", StaticFiles(directory=settings.static_dir / "assets"), name="assets")
+    class Assets(StaticFiles):
+        """The build's files have their content's hash in the name: kept by the browser for good."""
+
+        def file_response(self, *args, **kwargs):
+            response = super().file_response(*args, **kwargs)
+            response.headers["Cache-Control"] = "public, max-age=31536000, immutable"
+            return response
+
+    app.mount("/assets", Assets(directory=settings.static_dir / "assets"), name="assets")
 
     # The home screen icon picked in Settings (cookie muz_icon, set by the app): written into the page
     # itself. iPhone takes the icon when the page is added to the home screen, from the links the page

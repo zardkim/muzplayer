@@ -14,6 +14,7 @@ const THUMB_PATH = /^\/api\/v1\/videos\/\d+\/thumb$/
 const THUMB_MADE = /^\d+-[1-9]\d*$/ // ?v=<how>-<when made>; -0: not made yet, so not kept
 const YOUTUBE_THUMBS = 'i.ytimg.com'
 const SHELL = ['/', '/manifest.webmanifest', '/favicon.svg', '/logo.svg', '/icon-192.png', '/cover-placeholder.svg']
+const NAVIGATE_WAIT_MS = 2000 // how long a start waits for the server's page before using the kept one
 const MAX_ASSETS = 400 // the build has about 140 files; the downloads page must stay for offline
 
 self.addEventListener('install', (event) => {
@@ -94,16 +95,26 @@ self.addEventListener('fetch', (event) => {
   }
   if (url.pathname.startsWith('/api/')) return
 
-  // pages: network first, fall back to the cached shell when offline
+  // pages: network first, the cached shell when offline or when the server is slow to answer
+  // (a weak signal): the page is the same, and the fresh copy is kept for the next start
   if (req.mode === 'navigate') {
-    event.respondWith(
-      fetch(req)
+    const network = fetch(req)
+    // kept while the worker lives on, also when the kept copy answered first (copied before the page reads it)
+    event.waitUntil(
+      network
         .then((res) => {
+          if (!res.ok) return
           const copy = res.clone()
-          caches.open(CACHE).then((c) => c.put('/', copy))
-          return res
+          return caches.open(CACHE).then((c) => c.put('/', copy))
         })
-        .catch(() => caches.match('/')),
+        .catch(() => {}),
+    )
+    event.respondWith(
+      caches.match('/').then((cached) => {
+        if (!cached) return network
+        const slow = new Promise((resolve) => setTimeout(() => resolve(cached), NAVIGATE_WAIT_MS))
+        return Promise.race([network.catch(() => cached), slow])
+      }),
     )
     return
   }

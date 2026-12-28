@@ -450,10 +450,25 @@ export const usePlayer = defineStore('player', () => {
     }
   }
 
+  // the queue is turned into text only when it changes; a new song changes only the index, which is
+  // written beside the text kept (a long queue isn't serialized again at every song)
+  let queueJson = '[]'
+  let queueChanged = true
   function persistQueue() {
-    if (userId !== null) save(queueKey(userId), { queue: queue.value, index: index.value })
+    if (userId === null) return
+    try {
+      if (queueChanged) queueJson = JSON.stringify(queue.value)
+      queueChanged = false
+      localStorage.setItem(queueKey(userId), `{"queue":${queueJson},"index":${index.value}}`)
+    } catch {
+      /* storage full or unavailable: the queue simply won't survive a reload */
+    }
   }
-  watch([queue, index], persistQueue, { deep: true })
+  watch(queue, () => {
+    queueChanged = true
+    persistQueue()
+  }, { deep: true })
+  watch(index, persistQueue)
   watch([volume, shuffle, repeat, rate, musicRate, skipBack, skipForward], () =>
     userId !== null && save(settingsKey(userId), {
       volume: volume.value,

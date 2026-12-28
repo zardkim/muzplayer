@@ -549,7 +549,7 @@ const barHidden = computed(() => ui.barHidden && route.name !== 'playing')
           <ChevronLeft :size="28" :stroke-width="1.5" />
         </button>
         <RouterView v-slot="{ Component, route: r }">
-          <KeepAlive :key="keepKey" :include="KEPT" :max="8">
+          <KeepAlive :key="keepKey" :include="KEPT" :max="5">
             <component :is="Component" :key="r.fullPath" />
           </KeepAlive>
         </RouterView>
