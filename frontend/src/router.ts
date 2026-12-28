@@ -1,5 +1,7 @@
 import { createRouter, createWebHistory, type RouteLocationRaw } from 'vue-router'
 import { appConfig } from './config'
+import { i18n } from './i18n'
+import { useUi } from './stores/ui'
 import { useAuth } from './stores/auth'
 
 // the library menu's tabs (LibraryHeader.vue), in order
@@ -64,3 +66,32 @@ export function goBack(fallback: RouteLocationRaw = '/') {
   if (window.history.state?.back) router.back()
   else router.push(fallback)
 }
+
+// The server was updated while this page stayed open (the Mac/Windows app, a tab left open): the
+// code of a page not opened yet has a new file name, and the old one is gone. Opening that page
+// would fail with nothing on screen; load the app anew there instead (once: never in a loop).
+const RELOADED = 'muz.staleReload'
+let reloading = false
+function reloadOnce(to: string): boolean {
+  const last = Number(sessionStorage.getItem(RELOADED) || 0)
+  if (Date.now() - last < 10_000) return false
+  sessionStorage.setItem(RELOADED, String(Date.now()))
+  reloading = true
+  window.location.assign(to)
+  return true
+}
+const staleCode = (e: unknown) =>
+  e instanceof Error && /dynamically imported module|Importing a module script failed|error loading dynamically|Unable to preload/i.test(e.message)
+// any other failed move between pages (and a stale one that may not load again so soon) says so:
+// a press on the menu is never left without an answer
+router.onError((error, to) => {
+  if (staleCode(error) && reloadOnce(to.fullPath)) return
+  console.error('page', to.fullPath, error)
+  useUi().notify(i18n.global.t('errors.page_load'), true)
+})
+// the same for code loaded later inside a page (a sheet, the lyrics editor): the page as it is
+window.addEventListener('vite:preloadError', () => {
+  setTimeout(() => {
+    if (!reloading && !reloadOnce(window.location.pathname + window.location.search)) useUi().notify(i18n.global.t('errors.page_load'), true)
+  })
+})

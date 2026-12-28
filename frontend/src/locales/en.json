@@ -353,6 +353,7 @@
     "validation": "Please check your input.",
     "network": "Can't reach the server.",
     "unknown": "Something went wrong.",
+    "page_load": "Couldn't open the page. Reload the app (Ctrl+R, ⌘R).",
     "playback": "This song can't be played. Skipping to the next one.",
     "invalid_folder": "Invalid folder name.",
     "playbackStopped": "Playback stopped. Check the connection and press play again.",
