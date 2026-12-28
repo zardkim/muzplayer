@@ -34,6 +34,7 @@ async function refresh() {
       }
     }
     ui.notify(t('metadata.done'))
+    ui.libraryCheckedAt = 0 // kept pages (charts & themes, albums) load again on the next page, with the new covers
     emit('done')
   } catch (e) {
     ui.notify(errorMessage(e), true)

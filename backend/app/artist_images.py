@@ -85,9 +85,10 @@ def has_image(artist: Artist) -> bool:
 
 # ---- artist.jpg in the artist folder (album folders: <top>/.../<artist>/<album>/<file>) ----
 
-def folder_images(db: Session, root: Path) -> bool:
+def folder_images(db: Session, root: Path, albums: set[int] | None = None) -> bool:
     """Picks up artist.jpg in each artist's folder (album-kind folders only: compilations have no
     artist level). A folder photo always wins over one from Wikipedia. Returns whether a photo changed.
+    albums: only the artists of these (a folder's metadata refreshed: no listing of every artist folder).
 
     The artist's folder is one of those above the album's, the nearest first: album/아이유/[2017] Palette,
     album/artists/아이유/[2017] Palette and album/아이유/비정규/[2019] 라이브 all find album/아이유/artist.jpg.
@@ -96,13 +97,17 @@ def folder_images(db: Session, root: Path) -> bool:
     # folders that are not marked keep the default kind, album
     marked = {p for (p,) in db.execute(select(LibraryFolder.path))}
     parts = func.string_to_array(Track.file_path, "/")
-    rows = db.execute(
+    query = (
         # the folder the album's folder is in
         select(Album.album_artist_id, func.regexp_replace(Track.file_path, "/[^/]*/[^/]*$", ""))
         .join(Album, Album.id == Track.album_id)
         .where(Track.missing_at.is_(None), func.cardinality(parts) >= 4, Album.album_artist_id.is_not(None))
         .distinct()
-    ).all()
+    )
+    if albums is not None:
+        artists = select(Album.album_artist_id).where(Album.id.in_(list(albums)))
+        query = query.where(Album.album_artist_id.in_(artists))
+    rows = db.execute(query).all()
     dirs: dict[int, list[str]] = {}
     for artist_id, above in rows:
         top = above.split("/", 1)[0]

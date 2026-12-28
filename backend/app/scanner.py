@@ -673,7 +673,16 @@ def _ensure_cover(album: Album, path: Path, rel: str, cover_tries: dict[int, int
         cover_tries[album.id] = 3
 
 
-def _refresh_covers(db: Session, reachable, cover_tries: dict[int, int]) -> int:
+def _folder_rows(db: Session, scope: str) -> dict[str, set[int]]:
+    """The songs under a folder, their albums and their artists (album artists too)."""
+    tracks = dict(db.execute(select(Track.id, Track.album_id).where(in_folder(scope))).all())
+    albums = {a for a in tracks.values() if a is not None}
+    artists = set(db.scalars(select(TrackArtist.artist_id).where(TrackArtist.track_id.in_(list(tracks)))))
+    artists |= {a for a in db.scalars(select(Album.album_artist_id).where(Album.id.in_(list(albums)))) if a is not None}
+    return {"tracks": set(tracks), "albums": albums, "artists": artists}
+
+
+def _refresh_covers(db: Session, reachable, cover_tries: dict[int, int], albums: set[int] | None = None) -> int:
     """Keeps covers in step with their files. Returns how many covers changed.
 
     - a cover whose source (cover.jpg, or the audio file it was embedded in) changed or went
@@ -683,7 +692,8 @@ def _refresh_covers(db: Session, reachable, cover_tries: dict[int, int]) -> int:
     Albums under folders that can't be read now are left alone.
     """
     work: list[Album] = []
-    for album in db.scalars(select(Album)):
+    query = select(Album) if albums is None else select(Album).where(Album.id.in_(list(albums)))
+    for album in db.scalars(query):
         if cover_tries.get(album.id, 0) >= 3 and album.cover_source:
             continue  # made during this scan
         if album.cover_path is None:
@@ -1243,23 +1253,29 @@ def _scan(job_id: int) -> None:
         united = _unite_folder_albums(db, cache, scope)
         job.updated += united
         changed = changed or bool(united)
+        # a folder's metadata refreshed: the steps below look at its songs, albums and artists only,
+        # not at the whole library (on a NAS a cover check or artist folder listing per album is slow)
+        own = None if scope is None or relinks else _folder_rows(db, scope)
         if changed or last != "done" or scope is not None or relinks:
             _link_chart_duplicates(db)
-            artist_links.relink(db)  # every song's artists (feat., collaborations), before pruning the unused
+            # every song's artists (feat., collaborations), before pruning the unused
+            artist_links.relink(db, own and own["tracks"])
             pruned_albums = prune_orphans(db, cache.moves)
             update_album_quality(db)
-        covers = _refresh_covers(db, reachable, cover_tries)
-        banners = _find_banners(db, root)
+        covers = _refresh_covers(db, reachable, cover_tries, own and own["albums"])
+        banners = _find_banners(db, root, scope)
         from .artist_images import folder_images  # imports scanner helpers
 
-        artists = folder_images(db, root)
+        artists = folder_images(db, root, own and own["albums"])
         if relinks:
             artist_links.mark_done(db)
         if search_index.outdated(db):
             db.commit()
             search_index.rebuild(db)  # everything, once after an update that changed how it's built
         elif changed or last != "done" or scope is not None:
-            search_index.index_albums_artists(db)  # new albums and artists
+            if own is not None:
+                own = _folder_rows(db, scope)  # the artists relink made
+            search_index.index_albums_artists(db, own and own["albums"], own and own["artists"])  # new albums and artists
         if changed or pruned_albums or covers or banners or artists:
             bump_library(db)
         job.status = "done"
@@ -1344,10 +1360,15 @@ def _link_chart_duplicates(db: Session) -> None:
         db.execute(update(Track), changes)
 
 
-def _find_banners(db: Session, root: Path) -> bool:
-    """Notes a banner.jpg (or .png/.webp) in each chart/theme folder. Returns whether one changed."""
+def _find_banners(db: Session, root: Path, scope: str | None = None) -> bool:
+    """Notes a banner.jpg (or .png/.webp) in each chart/theme folder (with scope: the ones in it, or
+    the one it is in). Returns whether one changed."""
     changed = False
     for chart in db.scalars(select(Chart)):
+        if scope is not None:
+            folder = nfc(chart.folder_path)
+            if not (folder == scope or folder.startswith(scope + "/") or scope.startswith(folder + "/")):
+                continue
         found = None
         try:
             names = {e.name.casefold(): e.name for e in os.scandir(root / chart.folder_path) if e.is_file()}

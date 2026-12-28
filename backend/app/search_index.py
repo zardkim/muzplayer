@@ -111,15 +111,19 @@ def _has_other_names():
 _rebuild_lock = threading.Lock()
 
 
-def index_albums_artists(db: Session) -> None:
-    """Albums and artists (a few thousand rows: done whole after each scan or merge)."""
+def index_albums_artists(db: Session, albums: set[int] | None = None, artists: set[int] | None = None) -> None:
+    """Albums and artists (a few thousand rows: done whole after each scan or merge), or only these
+    (a folder's metadata refreshed)."""
     from . import appconf  # (appconf reads files only; imported here to keep this module's imports light)
 
     bugs_names = appconf.get("artist_names") != "tag"
     names = {}
     shown: dict[int, str] = {}  # the name the app shows: Bugs' (bugs_artists) or the tag's
     others: dict[int, list[str]] = {}
-    for artist_id, name, aliases, display in db.execute(select(Artist.id, Artist.name, Artist.aliases, Artist.display_name)):
+    who = select(Artist.id, Artist.name, Artist.aliases, Artist.display_name)
+    if artists is not None:
+        who = who.where(Artist.id.in_(list(artists)))
+    for artist_id, name, aliases, display in db.execute(who):
         names[artist_id] = name
         shown[artist_id] = (display if bugs_names and display else name)
         others[artist_id] = [a["name"] for a in aliases or [] if not a.get("hidden")] + ([display] if display and display != name else [])
@@ -130,25 +134,34 @@ def index_albums_artists(db: Session) -> None:
     for artist_id, name in names.items():
         sort_name, sort_own = artist_links.sort_keys(shown[artist_id], others[artist_id] + [name])
         rows.append({"id": artist_id, "search_text": index_text(name, *others[artist_id], *merged.get(name, [])), "sort_name": sort_name, "sort_own": sort_own})
-    _write_artists(db, rows)
+    _write_artists(db, rows, artists)
+    which = select(Album.id, Album.title, Album.album_artist_id)
+    if albums is not None:
+        which = which.where(Album.id.in_(list(albums)))
     rows = [
         {"id": album_id, "search_text": index_text(title, names.get(artist_id), shown.get(artist_id) if shown.get(artist_id) != names.get(artist_id) else None)}
-        for album_id, title, artist_id in db.execute(select(Album.id, Album.title, Album.album_artist_id))
+        for album_id, title, artist_id in db.execute(which)
     ]
-    _write(db, Album, rows)
+    _write(db, Album, rows, albums)
 
 
-def _write_artists(db: Session, rows: list[dict]) -> None:
+def _write_artists(db: Session, rows: list[dict], only: set[int] | None = None) -> None:
     """Artists whose text or sort keys changed."""
-    current = {r[0]: r[1:] for r in db.execute(select(Artist.id, Artist.search_text, Artist.sort_name, Artist.sort_own))}
+    query = select(Artist.id, Artist.search_text, Artist.sort_name, Artist.sort_own)
+    if only is not None:
+        query = query.where(Artist.id.in_(list(only)))
+    current = {r[0]: r[1:] for r in db.execute(query)}
     changed = [r for r in rows if current.get(r["id"]) != (r["search_text"], r["sort_name"], r["sort_own"])]
     for i in range(0, len(changed), BATCH):
         db.execute(update(Artist), changed[i : i + BATCH])
 
 
-def _write(db: Session, model, rows: list[dict]) -> None:
+def _write(db: Session, model, rows: list[dict], only: set[int] | None = None) -> None:
     """Only the rows whose text changed (an UPDATE per row costs on a NAS)."""
-    current = dict(db.execute(select(model.id, model.search_text)).all())
+    query = select(model.id, model.search_text)
+    if only is not None:
+        query = query.where(model.id.in_(list(only)))
+    current = dict(db.execute(query).all())
     changed = [r for r in rows if current.get(r["id"]) != r["search_text"]]
     for i in range(0, len(changed), BATCH):
         db.execute(update(model), changed[i : i + BATCH])

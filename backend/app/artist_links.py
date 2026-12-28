@@ -138,8 +138,9 @@ def initial_of(sort: str) -> str:
     return "#"
 
 
-def relink(db: Session) -> int:
-    """Every song's artists again (from Track.artist_text); returns how many songs changed."""
+def relink(db: Session, track_ids: set[int] | None = None) -> int:
+    """Every song's artists again (from Track.artist_text), or only these songs' (a folder's metadata
+    refreshed); returns how many songs changed."""
     merged = {a.name: a.target for a in db.scalars(select(NameAlias).where(NameAlias.kind == "artist"))}
     ids = dict(db.execute(select(Artist.name, Artist.id)).all())
     known = {key(n) for n in db.scalars(select(Artist.name).where(Artist.id.in_(select(Album.album_artist_id))))}
@@ -149,10 +150,13 @@ def relink(db: Session) -> int:
     # a song's whole artist, when nothing in it could be a split mark
     known |= {key(text) for _, text, _ in tracks if text and SEP not in text and not _FEAT.search(text) and not _SPLIT.search(text)}
     known.discard("")
+    if track_ids is not None:
+        tracks = [t for t in tracks if t[0] in track_ids]
     current: dict[int, list[tuple[int, str]]] = {}
-    for track_id, artist_id, role in db.execute(
-        select(TrackArtist.track_id, TrackArtist.artist_id, TrackArtist.role).order_by(TrackArtist.track_id, TrackArtist.position)
-    ):
+    links = select(TrackArtist.track_id, TrackArtist.artist_id, TrackArtist.role).order_by(TrackArtist.track_id, TrackArtist.position)
+    if track_ids is not None:
+        links = links.where(TrackArtist.track_id.in_(list(track_ids)))
+    for track_id, artist_id, role in db.execute(links):
         current.setdefault(track_id, []).append((artist_id, role))
 
     def artist_id(name: str) -> int:
