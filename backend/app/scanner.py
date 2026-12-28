@@ -307,6 +307,12 @@ def _year(text: str) -> int | None:
     return int(match.group(1)) if match else None
 
 
+def _front(pictures: list):
+    """The front cover (picture type 3), as tag editors show it; else the first picture. A file may
+    keep a back cover, an artist photo or a small icon before it."""
+    return next((p for p in pictures if getattr(p, "type", None) == 3), pictures[0])
+
+
 def _embedded_cover(path: Path) -> bytes | None:
     try:
         audio = mutagen.File(path)
@@ -316,14 +322,14 @@ def _embedded_cover(path: Path) -> bytes | None:
         return None
     pictures = getattr(audio, "pictures", None)  # FLAC
     if pictures:
-        return pictures[0].data
+        return _front(pictures).data
     tags = audio.tags
     if tags is None:
         return None
     if hasattr(tags, "getall"):  # ID3
         apic = tags.getall("APIC")
         if apic:
-            return apic[0].data
+            return _front(apic).data
     covr = tags.get("covr") if hasattr(tags, "get") else None  # MP4
     if covr:
         return bytes(covr[0])
@@ -623,6 +629,10 @@ def _classify(
     album_artist = _first(raw, "albumartist") or (
         VARIOUS_ARTISTS if kind in ("compilation", "soundtrack") else (_pick(raw, "artist") or [""])[0]
     )
+    if kind == "chart" and nfc(album_artist).casefold() in VA_NAMES:
+        # a chart or theme pack tagged as one various-artists album ("멜론 TOP100"), each song with
+        # its own cover: filed by its singer, so its cover is its own file's, not the first song's
+        album_artist = (_pick(raw, "artist") or [album_artist])[0]
     album = cache.album(kind, album_title[:500], cache.artist(album_artist[:500]), _year(_first(raw, "date")))
     if album.release_date is None:
         album.release_date = full_date(_first(raw, "date")) or full_date(raw.get("originaldate", [""])[0])
@@ -643,12 +653,20 @@ def _classify(
     _ensure_cover(album, path, track.file_path, cover_tries)
 
 
+class CoverTries(dict):
+    """Album id -> files tried for its cover in this scan (3 = done). repick: a folder's metadata
+    refresh, where an album that has a cover takes it again from its files here (the old one stays
+    if they have none)."""
+
+    repick = False
+
+
 def _ensure_cover(album: Album, path: Path, rel: str, cover_tries: dict[int, int]) -> None:
     """A new album gets its cover from the first of its files that has one (a later change to
     that source is picked up by _refresh_covers)."""
     # try a few tracks per album: the first one may simply have no embedded art
     tries = cover_tries.get(album.id, 0)
-    if tries >= 3 or album.cover_path:
+    if tries >= 3 or (album.cover_path and not getattr(cover_tries, "repick", False)):
         return
     cover_tries[album.id] = tries + 1
     if _cover_from_file(album, path, rel) or _cover_from_folder(album, path.parent):
@@ -1039,7 +1057,9 @@ def _scan(job_id: int) -> None:
         existing = {t.file_path: t for t in db.scalars(query)}
         reread = job.mode == "rescan"  # read every tag again, even of unchanged files
         unavailable: list[str] = []  # folders we could not read: keep their tracks as they are
-        cover_tries: dict[int, int] = {}
+        cover_tries = CoverTries()
+        # an album's or chart's "refresh metadata": its covers are taken again too, not only its tags
+        cover_tries.repick = reread and scope is not None
         pending = 0  # unchanged files whose row changed (came back, refiled) since the last commit
         batch: list[Pending] = []
         bumped = time.monotonic()
