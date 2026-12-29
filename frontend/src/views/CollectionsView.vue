@@ -7,6 +7,7 @@ import { errorMessage } from '../i18n'
 import type { CollectionsHome } from '../types'
 import BannerCarousel from '../components/BannerCarousel.vue'
 import ChartGrid from '../components/ChartGrid.vue'
+import GroupPlay from '../components/GroupPlay.vue'
 import PageHeader from '../components/PageHeader.vue'
 import SharedPlaylists from '../components/SharedPlaylists.vue'
 import SectionTitle from '../components/SectionTitle.vue'
@@ -58,7 +59,10 @@ onMounted(async () => {
       </section>
 
       <section v-for="c in home.categories" :key="`c-${c.category}`" class="flex flex-col gap-3.5">
-        <SectionTitle :title="c.category || t('charts.themes')" :to="{ name: 'chart-list', query: { kind: 'theme', source: c.category || undefined } }" />
+        <div class="flex flex-wrap items-center justify-between gap-x-3 gap-y-2">
+          <SectionTitle :title="c.category || t('charts.themes')" :to="{ name: 'chart-list', query: { kind: 'theme', source: c.category || undefined } }" />
+          <GroupPlay v-if="c.total > 1" :source="c.category" />
+        </div>
         <ChartGrid :charts="c.items" row />
       </section>
 

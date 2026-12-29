@@ -144,6 +144,7 @@ export interface Chart {
   kind: CollectionKind
   title: string
   source: string
+  group: string // the category (or source) it is listed under
   track_count: number
   cover_albums: { id: number; v: number }[] // best ranked first, for the cover and the auto banner
   banner: CollectionBanner | null

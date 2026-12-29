@@ -1199,7 +1199,11 @@
     "recent": "Recently added",
     "featured": "Featured",
     "slidePrev": "Previous",
-    "slideNext": "Next"
+    "slideNext": "Next",
+    "playGroup": "Play the whole theme",
+    "playGroupNamed": "Play all of “{name}”",
+    "shuffleGroup": "Shuffle the whole theme",
+    "groupEmpty": "No songs to play."
   },
   "books": {
     "title": "Audiobooks",

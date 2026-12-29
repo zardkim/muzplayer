@@ -1199,7 +1199,11 @@
     "recent": "최근 추가된 모음",
     "featured": "추천 모음",
     "slidePrev": "이전",
-    "slideNext": "다음"
+    "slideNext": "다음",
+    "playGroup": "테마 전체 재생",
+    "playGroupNamed": "‘{name}’ 전체 재생",
+    "shuffleGroup": "테마 전체 셔플",
+    "groupEmpty": "재생할 곡이 없습니다."
   },
   "books": {
     "title": "오디오북",

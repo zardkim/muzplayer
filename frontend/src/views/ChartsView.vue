@@ -10,6 +10,7 @@ import LoadMore from '../components/LoadMore.vue'
 import ChoiceChip from '../components/ChoiceChip.vue'
 import SourceLogo from '../components/SourceLogo.vue'
 import LoadingIndicator from '../components/LoadingIndicator.vue'
+import GroupPlay from '../components/GroupPlay.vue'
 
 const { t } = useI18n()
 const route = useRoute()
@@ -50,6 +51,8 @@ onMounted(load)
         <span class="flex items-center gap-1.5"><SourceLogo v-if="s" :source="s" :size="20" />{{ s || t('charts.all') }}</span>
       </ChoiceChip>
     </div>
+    <!-- a theme category: all its themes as one list -->
+    <GroupPlay v-if="kind === 'theme' && source && items.length" :key="source" :source="source" :label="t('charts.playGroupNamed', { name: source })" class="self-start" />
     <LoadingIndicator v-if="loading && !items.length" size="page" />
     <p v-if="!loading && !items.length" class="font-light text-muted">{{ t('charts.empty') }}</p>
     <ChartGrid :charts="items" />

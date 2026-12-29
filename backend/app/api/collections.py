@@ -94,6 +94,7 @@ def item_out(chart: Chart, count: int, covers: dict[int, list[dict]], banners: d
         "kind": chart.kind,
         "title": chart.title,
         "source": chart.source,
+        "group": source_group(chart.source),  # the category (or source) it is listed under
         "track_count": count,
         "cover_albums": albums,
         "banner": banner_out(chart, banners),
@@ -137,6 +138,28 @@ def list_charts(
         return {"items": [item_out(c, n, covers, banners) for c, n in rows], "total": total, "sources": sources}
 
     return shared_json(request, db, f"charts:{kind}:{source}:{limit}:{offset}", build)
+
+
+GROUP_TRACKS_MAX = 3000
+
+
+@router.get("/charts/group-tracks")
+def group_tracks(
+    kind: str = Query("theme", pattern="^(chart|theme)$"),
+    source: str = "",
+    user: User = Depends(current_user),
+    db: Session = Depends(get_db, scope="function"),
+):
+    """Every song of a theme category (or chart source), to play it whole: the collections in the
+    list's order, each in its own order. source "" is the themes in no category."""
+    source = source_group(source)
+    sources = db.scalars(select(Chart.source).where(Chart.kind == kind).distinct()).all()
+    members = [s for s in sources if source_group(s) == source] if source else [""]
+    charts = db.scalars(select(Chart).where(Chart.kind == kind, Chart.source.in_(members)).order_by(*ordering(kind))).all()
+    place = {c.id: i for i, c in enumerate(charts)}
+    rows = db.execute(track_query(user.id).where(Track.chart_id.in_(place), present_tracks())).all()
+    rows.sort(key=lambda r: (place[r[0].chart_id], chart_order(r[0])))
+    return {"tracks": [track_out(r) for r in rows[:GROUP_TRACKS_MAX]], "collections": len(charts)}
 
 
 @router.get("/collections/home")

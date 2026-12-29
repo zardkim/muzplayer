@@ -15,6 +15,7 @@ import PlayActions from '../components/PlayActions.vue'
 import MetadataRefresh from '../components/MetadataRefresh.vue'
 import TrackList from '../components/TrackList.vue'
 import LoadingIndicator from '../components/LoadingIndicator.vue'
+import GroupPlay from '../components/GroupPlay.vue'
 
 const props = defineProps<{ id: string }>()
 const { t } = useI18n()
@@ -90,6 +91,8 @@ function applied(banner: CollectionBanner | null) {
         </button>
       </div>
     </div>
+    <!-- a theme in a category: the whole category, this one with the others -->
+    <GroupPlay v-if="chart.kind === 'theme' && chart.group" :source="chart.group" :label="t('charts.playGroupNamed', { name: chart.group })" class="-mt-2 self-start" />
     <MetadataRefresh v-if="auth.user?.is_admin" :folders="[chart.folder]" class="-mt-2 self-start" @done="api<ChartDetail>(`/charts/${props.id}`).then((c) => (chart = c), () => {})" />
     <TrackList :tracks="chart.tracks" ranked :discs="multiDisc" />
     <BannerSheet v-if="editing" :chart="chart" @close="editing = false" @applied="applied" />
