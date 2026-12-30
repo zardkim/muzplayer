@@ -15,8 +15,8 @@ export const APP_ICONS = ['auto', 'light', 'dark', 'pink', 'navy'] as const
 export type AppIcon = (typeof APP_ICONS)[number]
 
 // display and player options from Settings, kept per browser
-export const MINI_COVERS = ['cover', 'cd', 'vinyl'] as const
-export type MiniCover = (typeof MINI_COVERS)[number]
+export const COVER_LOOKS = ['cover', 'cd', 'vinyl'] as const
+export type CoverLook = (typeof COVER_LOOKS)[number]
 
 export interface PlayerPrefs {
   openOnPlay: boolean // starting a list opens the player
@@ -44,7 +44,7 @@ export interface PlayerPrefs {
   playerCards: boolean // the PC player's page: song, lyrics and queue each on a card with an edge; off: no cards, one open page
   spectrum: 'dots' | 'bars' | 'off' // bars moving with the music on the players
   spectrumColor: string // theirs: one of SPECTRUM_COLORS
-  miniCover: MiniCover // the mini player's cover: as it is, a turning CD or record (a press on it steps through)
+  coverLook: CoverLook // the player page's cover: as it is, a turning CD or record (a press on it steps through)
   spectrumShape?: 'dots' | 'bars' // the shape to come back to when the bars are turned on again on the player
   lyricsSize: number // index into LYRICS_SIZES
 }
@@ -59,7 +59,7 @@ const PLAYER_PREFS: PlayerPrefs = {
   prefetchWifi: 3, prefetchCellular: 1, cacheMB: 512, autoplay: false, albumEnd: 'radio',
   showCodec: true, showQuality: true, showPopular: true,
   leveling: 'off', crossfade: 0, eq: false, eqPreset: 'flat', eqGains: [0, 0, 0, 0, 0, 0, 0, 0, 0, 0],
-  quality: 'orig', qualityCellular: 'orig', lyricsSize: 2, coverBackdrop: true, playerCards: true, spectrum: 'dots', spectrumColor: 'cover', miniCover: 'cover',
+  quality: 'orig', qualityCellular: 'orig', lyricsSize: 2, coverBackdrop: true, playerCards: true, spectrum: 'dots', spectrumColor: 'cover', coverLook: 'cover',
 }
 
 export const SIDEBAR_MIN = 240 // px: the sidebar as it always was

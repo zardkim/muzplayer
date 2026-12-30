@@ -10,7 +10,7 @@ import { isIos } from '../pwa'
 import { useLibrary } from '../stores/library'
 import { usePlayer } from '../stores/player'
 import { useUi } from '../stores/ui'
-import CoverArt from '../components/CoverArt.vue'
+import CoverLook from '../components/CoverLook.vue'
 import LikeButton from '../components/LikeButton.vue'
 import LyricsPanel from '../components/LyricsPanel.vue'
 import PageHeader from '../components/PageHeader.vue'
@@ -74,13 +74,12 @@ function videos() {
       :class="[card, ui.coverLit && ui.playerPrefs.playerCards ? 'bg-surface' : '']"
       :style="ui.coverLit || !ui.playerPrefs.playerCards ? undefined : { background: `linear-gradient(120deg, color-mix(in srgb, ${glow} var(--glow-strong), var(--color-bg)) 0%, color-mix(in srgb, ${glow} var(--glow-soft), var(--color-bg)) 100%)` }"
     >
-      <CoverArt
+      <!-- a press changes its look: the cover, a turning CD, a turning record -->
+      <CoverLook
         :album-id="player.current.album_id"
         :has-cover="player.current.has_cover"
         :version="player.current.cover_v"
-        size="large"
-        rounded="rounded-2xl"
-        class="w-[clamp(140px,22vh,260px)] flex-none shadow-[0_18px_44px_rgba(17,17,19,0.22)]"
+        class="w-[clamp(140px,22vh,260px)] shadow-[0_18px_44px_rgba(17,17,19,0.22)]"
       />
       <div class="flex min-w-0 flex-1 flex-col gap-4 pb-1">
         <div class="flex min-w-0 flex-col gap-1">

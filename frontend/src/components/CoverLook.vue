@@ -2,42 +2,45 @@
 import { computed } from 'vue'
 import { useI18n } from 'vue-i18n'
 import { usePlayer } from '../stores/player'
-import { MINI_COVERS, useUi } from '../stores/ui'
+import { COVER_LOOKS, useUi } from '../stores/ui'
 import CoverArt from './CoverArt.vue'
 
-// The mini player's cover: the cover as it is, a CD or a record turning while the song plays.
+// The player page's cover: the cover as it is, a CD or a record turning while the song plays.
 // A press steps to the next look (kept with the other player options).
-defineProps<{ albumId: number | null; hasCover: boolean; version?: number }>()
+withDefaults(defineProps<{ albumId: number | null; hasCover: boolean; version?: number; size?: 'thumb' | 'large'; rounded?: string }>(), {
+  size: 'large',
+  rounded: 'rounded-2xl',
+})
 const { t } = useI18n()
 const ui = useUi()
 const player = usePlayer()
-const look = computed(() => ui.playerPrefs.miniCover ?? 'cover')
-const next = computed(() => MINI_COVERS[(MINI_COVERS.indexOf(look.value) + 1) % MINI_COVERS.length])
+const look = computed(() => ui.playerPrefs.coverLook ?? 'cover')
+const next = computed(() => COVER_LOOKS[(COVER_LOOKS.indexOf(look.value) + 1) % COVER_LOOKS.length])
 
 function cycle() {
-  ui.playerPrefs.miniCover = next.value
+  ui.playerPrefs.coverLook = next.value
 }
 </script>
 
 <template>
   <button
     type="button"
-    class="mini-cover relative flex-none rounded-full"
-    :class="[look, player.playing ? 'spinning' : '']"
+    class="cover-look relative block aspect-square flex-none"
+    :class="[look, player.playing ? 'spinning' : '', look === 'cover' ? rounded : 'rounded-full']"
     :aria-label="t('player.coverLook', { look: t(`player.coverLooks.${look}`), next: t(`player.coverLooks.${next}`) })"
     :title="t('player.coverLook', { look: t(`player.coverLooks.${look}`), next: t(`player.coverLooks.${next}`) })"
     @click.stop="cycle"
   >
-    <CoverArt v-if="look === 'cover'" :album-id="albumId" :has-cover="hasCover" :version="version" rounded="rounded-full" class="size-full" />
+    <CoverArt v-if="look === 'cover'" :album-id="albumId" :has-cover="hasCover" :version="version" :size="size" :rounded="rounded" class="size-full" />
     <span v-else class="disc absolute inset-0 overflow-hidden rounded-full">
       <!-- the record: grooves, the cover as its label -->
       <template v-if="look === 'vinyl'">
         <span class="turn grooves absolute inset-0 rounded-full" />
-        <span class="turn absolute inset-[26%]"><CoverArt :album-id="albumId" :has-cover="hasCover" :version="version" rounded="rounded-full" class="size-full" /></span>
+        <span class="turn absolute inset-[26%]"><CoverArt :album-id="albumId" :has-cover="hasCover" :version="version" :size="size" rounded="rounded-full" class="size-full" /></span>
       </template>
       <!-- the CD: the cover printed on it, a shine and the hole -->
       <template v-else>
-        <CoverArt :album-id="albumId" :has-cover="hasCover" :version="version" rounded="rounded-full" class="size-full" />
+        <CoverArt :album-id="albumId" :has-cover="hasCover" :version="version" :size="size" rounded="rounded-full" class="size-full" />
         <span class="shine absolute inset-0 rounded-full" />
         <span class="absolute inset-[34%] rounded-full bg-white/35 ring-1 ring-black/10" />
       </template>
@@ -71,11 +74,11 @@ function cycle() {
 }
 .cd .disc,
 .vinyl .turn {
-  animation: spin 2.4s linear infinite;
+  animation: spin 4.8s linear infinite;
   animation-play-state: paused;
 }
 .vinyl .turn {
-  animation-duration: 1.8s; /* 33⅓ rpm */
+  animation-duration: 3.6s;
 }
 .spinning .disc,
 .spinning .turn {
