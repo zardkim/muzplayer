@@ -730,7 +730,7 @@
   },
   "player": {
     "coverLook": "Cover look: {look} (press for {next})",
-    "coverLooks": {"cover": "album cover", "cd": "CD", "vinyl": "record"},
+    "coverLooks": {"cover": "album cover", "cd": "CD", "vinyl": "record", "cassette": "cassette"},
     "miniPlayer": "Mini player",
     "play": "Play",
     "pause": "Pause",

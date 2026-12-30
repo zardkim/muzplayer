@@ -730,7 +730,7 @@
   },
   "player": {
     "coverLook": "표지 모양: {look} (누르면 {next})",
-    "coverLooks": {"cover": "앨범 커버", "cd": "CD", "vinyl": "레코드판"},
+    "coverLooks": {"cover": "앨범 커버", "cd": "CD", "vinyl": "레코드판", "cassette": "카세트테이프"},
     "miniPlayer": "미니 플레이어",
     "play": "재생",
     "pause": "일시정지",
