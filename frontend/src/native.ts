@@ -1,7 +1,7 @@
 import { ref, watch } from 'vue'
 import { usePlayer } from './stores/player'
 import { useLyrics } from './stores/lyrics'
-import { useUi } from './stores/ui'
+import { COVER_LOOKS, type CoverLook, useUi } from './stores/ui'
 import { Meter } from './spectrum'
 import { barColors } from './spectrumColors'
 
@@ -31,6 +31,10 @@ interface MuzNative {
   /** Since app 0.7.6: which of its windows can be seen, and the mini player's bars moving with the music. */
   onWindows?(handler: (w: { main: boolean; mini: boolean }) => void): void
   bars?(b: { look: 'dots' | 'bars'; bars: number[]; colors: string[] | null } | null): void
+  /** Since app 0.8.3: the cover's look (cover, CD, record, cassette), the same on the player page and
+   *  in the mini player: told at every change here, and a press on the mini player's cover told back. */
+  coverLook?(look: string): void
+  onCoverLook?(handler: (look: string) => void): void
 }
 
 export const native = (window as unknown as { muzNative?: MuzNative }).muzNative ?? null
@@ -144,6 +148,15 @@ export function connectNative() {
       timer = undefined
     }
     watch(() => [player.playing, mini.value, ui.playerPrefs.spectrum, ui.playerPrefs.spectrumColor, ui.songPalette], () => (timer ??= window.setInterval(tick, 33)), { immediate: true })
+  }
+
+  // the cover's look: one for the player page and the mini player, whichever was pressed
+  if (native.coverLook && native.onCoverLook) {
+    const ui = useUi()
+    native.onCoverLook((look) => {
+      if ((COVER_LOOKS as readonly string[]).includes(look) && ui.playerPrefs.coverLook !== look) ui.playerPrefs.coverLook = look as CoverLook
+    })
+    watch(() => ui.playerPrefs.coverLook, (look) => native.coverLook!(look ?? 'cover'), { immediate: true })
   }
 
   // its colours: the theme's, read off the page once the theme is applied
