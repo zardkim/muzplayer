@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import { forgetPicks, prefetchPicks } from './picks'
 import { computed, nextTick, provide, reactive, ref, watch } from 'vue'
 import { isNavigationFailure, NavigationFailureType, useRoute, useRouter, type RouteLocationRaw } from 'vue-router'
 import { useI18n } from 'vue-i18n'
@@ -99,7 +100,16 @@ watch(
       library.loadPlaylists().catch(() => {})
       library.loadVideoPlaylists().catch(() => {})
       startRemote() // this tab can be told to play by another device or an assistant
-    } else stopRemote()
+      // the search page's songs at random, and its code, ready before it is opened
+      window.setTimeout(() => {
+        if (auth.user?.id !== id) return
+        prefetchPicks(id)
+        import('./views/SearchView.vue').catch(() => {})
+      }, 4000)
+    } else {
+      stopRemote()
+      forgetPicks()
+    }
   },
   { immediate: true },
 )

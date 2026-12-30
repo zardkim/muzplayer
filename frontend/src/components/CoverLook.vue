@@ -16,6 +16,8 @@ const { t } = useI18n()
 const ui = useUi()
 const player = usePlayer()
 const look = computed(() => ui.playerPrefs.coverLook ?? 'cover')
+// how far the song is: the cassette's tape goes from one reel to the other
+const progress = computed(() => (player.duration > 0 ? Math.min(1, Math.max(0, player.currentTime / player.duration)) : 0))
 const next = computed(() => COVER_LOOKS[(COVER_LOOKS.indexOf(look.value) + 1) % COVER_LOOKS.length])
 
 function cycle() {
@@ -39,7 +41,10 @@ function cycle() {
         <CoverArt :album-id="albumId" :has-cover="hasCover" :version="version" :size="size" rounded="rounded-none" class="absolute inset-x-0 top-1/2 w-full -translate-y-1/2" />
       </span>
       <span class="window absolute inset-x-[20%] top-[31%] h-[30%] overflow-hidden rounded-full">
-        <span class="tape left" /><span class="tape right" />
+        <!-- the tape wound on each side: from the left to the right as the song goes on -->
+        <span class="tape turn" :style="{ left: '22%', height: `${118 - 48 * progress}%` }" />
+        <span class="tape turn" :style="{ left: '78%', height: `${70 + 48 * progress}%` }" />
+        <span class="ribbon" />
         <svg v-for="side in ['left', 'right']" :key="side" class="reel turn" :class="side" viewBox="0 0 20 20" aria-hidden="true">
           <circle cx="10" cy="10" r="9" fill="#f2f2f2" />
           <circle cx="10" cy="10" r="4.2" fill="#2b2b2b" />
@@ -129,19 +134,22 @@ function cycle() {
 .tape {
   position: absolute;
   top: 50%;
+  aspect-ratio: 1;
   border-radius: 9999px;
-  background: #5a3b22;
-  transform: translate(-50%, -50%);
+  translate: -50% -50%;
+  /* wound tape: rings, and a sheen that shows it turning */
+  background:
+    conic-gradient(from 0deg, rgb(255 255 255 / 0.14), transparent 18%, transparent 50%, rgb(255 255 255 / 0.1) 62%, transparent 75%),
+    repeating-radial-gradient(circle, #4d321c 0 1px, #5e3d22 1px 2px);
+  transition: height 0.9s linear;
 }
-.tape.left {
+.ribbon {
+  position: absolute;
   left: 22%;
-  height: 120%;
-  aspect-ratio: 1;
-}
-.tape.right {
-  left: 78%;
-  height: 86%;
-  aspect-ratio: 1;
+  right: 22%;
+  bottom: 6%;
+  height: 4%;
+  background: #4d321c;
 }
 .reel {
   position: absolute;
@@ -159,6 +167,9 @@ function cycle() {
 .deck .turn {
   animation: spin 4s linear infinite;
   animation-play-state: paused;
+}
+.spinning .deck .turn {
+  animation-play-state: running;
 }
 .foot {
   background: #1c1c1c;

@@ -12,6 +12,8 @@ import { errorMessage } from '../i18n'
 import { aliasHit } from '../listSearch'
 import SearchBox from '../components/SearchBox.vue'
 import { useUi } from '../stores/ui'
+import { useAuth } from '../stores/auth'
+import { takePicks } from '../picks'
 import VideoCard from '../components/VideoCard.vue'
 import AlbumGrid from '../components/AlbumGrid.vue'
 import ArtistPhoto from '../components/ArtistPhoto.vue'
@@ -95,24 +97,17 @@ onMounted(async () => {
 })
 
 // ten songs of the whole library at random, to look through (nothing plays until one is tapped);
-// "other songs" asks for ten more, without those shown lately. Kept as they are on coming back.
-const PICKS = 10
+// "other songs" shows ten more, without those shown lately. Fetched ahead (picks.ts), so they show at
+// once. Kept as they are on coming back.
+const auth = useAuth()
 const picks = ref<Track[]>([])
 const picking = ref(false)
 const picked = ref(false) // asked for, and answered
-let shownLately: number[] = []
 async function pickSongs() {
-  if (picking.value) return
+  if (picking.value || !auth.user) return
   picking.value = true
   try {
-    const ask = () => api<{ tracks: Track[] }>(`/stations/library${query({ limit: PICKS, exclude: shownLately.join(',') || undefined })}`)
-    let r = await ask()
-    if (r.tracks.length < PICKS && shownLately.length) {
-      shownLately = [] // a small library, all of it shown: from the start again
-      r = await ask()
-    }
-    picks.value = r.tracks
-    shownLately = [...shownLately, ...r.tracks.map((x) => x.id)].slice(-500)
+    picks.value = await takePicks(auth.user.id)
   } catch (e) {
     ui.notify(errorMessage(e), true)
   } finally {
