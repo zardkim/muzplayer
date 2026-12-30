@@ -52,15 +52,50 @@ def _get(url: str, params: dict, key: bool) -> dict:
     except urllib.error.HTTPError as exc:
         if url == OEMBED_URL:
             # 400/404: no such video (or private); 401/403: its owner turned embedding off
-            raise YoutubeError("video_not_embeddable" if exc.code in (401, 403) else "video_not_found") from None
-        log.warning("youtube search: %s %s", exc.code, exc.read(400).decode("utf-8", "replace"))
-        if exc.code == 403:
-            raise YoutubeError("youtube_quota") from None  # also a key without the Data API enabled
-        if exc.code in (400, 401):
-            raise YoutubeError("youtube_unauthorized") from None
-        raise YoutubeError("youtube_unreachable") from None
+            if exc.code in (401, 403):
+                raise YoutubeError("video_not_embeddable") from None
+            if exc.code in (400, 404):
+                raise YoutubeError("video_not_found") from None
+            raise YoutubeError("youtube_rate" if exc.code == 429 else "youtube_unreachable") from None
+        try:
+            body = exc.read(4000).decode("utf-8", "replace")
+        except OSError:
+            body = ""
+        log.warning("youtube search: %s %s", exc.code, body[:400])
+        raise YoutubeError(api_error_code(exc.code, body)) from None
     except (urllib.error.URLError, TimeoutError, OSError, ValueError):
         raise YoutubeError("youtube_unreachable") from None
+
+
+# Google's reasons (error.errors[].reason, error.details[].reason) -> what the person is told
+_REASONS = [
+    ("youtube_quota", {"quotaexceeded", "dailylimitexceeded", "dailylimitexceededunreg"}),
+    ("youtube_rate", {"ratelimitexceeded", "userratelimitexceeded", "rate_limit_exceeded"}),
+    ("youtube_api_disabled", {"accessnotconfigured", "service_disabled", "api_key_service_blocked"}),
+    ("youtube_key_restricted", {"iprefererblocked", "api_key_http_referrer_blocked", "api_key_ip_address_blocked", "api_key_android_app_blocked", "api_key_ios_app_blocked"}),
+    ("youtube_unauthorized", {"keyinvalid", "api_key_invalid", "keyexpired", "api_key_expired", "unauthorized", "autherror"}),
+]
+
+
+def api_error_code(status: int, body: str) -> str:
+    """The error code for a failed Data API call, from the reason Google gives (else from the status)."""
+    reasons: set[str] = set()
+    try:
+        err = json.loads(body).get("error", {})
+        reasons |= {str(e.get("reason", "")).casefold() for e in err.get("errors") or [] if isinstance(e, dict)}
+        reasons |= {str(d.get("reason", "")).casefold() for d in err.get("details") or [] if isinstance(d, dict)}
+    except (ValueError, AttributeError):
+        pass
+    for code, names in _REASONS:
+        if reasons & names:
+            return code
+    if status == 429:
+        return "youtube_rate"
+    if status in (400, 401):
+        return "youtube_unauthorized"
+    if status == 403:
+        return "youtube_forbidden"
+    return "youtube_unreachable" if status >= 500 else "youtube_failed"
 
 
 def _seconds(iso: str) -> int | None:
@@ -75,6 +110,10 @@ def _seconds(iso: str) -> int | None:
 def search(q: str) -> list[dict]:
     """Up to 50 videos (the most one call gives) that can be played on other sites. Costs 101 of the
     10,000 daily units, whatever the number."""
+    vid = video_id(q) if "youtu" in q.casefold() else None
+    if vid:  # a pasted link: that video, checked without the key (no search, no quota)
+        info = check(vid)
+        return [{"youtube_id": vid, "title": info["title"] or vid, "channel": info["channel"], "published_at": None, "duration": None}]
     if not configured():
         raise YoutubeError("youtube_not_configured")
     data = _get(

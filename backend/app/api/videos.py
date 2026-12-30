@@ -2,6 +2,7 @@
 Admins add, change and remove them; everyone watches them, likes them and puts them in their own
 video playlists."""
 
+import logging
 import math
 import os
 import random
@@ -26,6 +27,7 @@ from ..db import get_db
 from ..models import Album, Artist, LibraryFolder, Track, TrackGenre, User, Video, VideoFavorite, VideoKind, VideoPlaylist, VideoPlaylistItem
 from ..security import admin_user, api_error, current_user, is_admin
 
+log = logging.getLogger(__name__)
 router = APIRouter()
 
 # a video_kinds key (the kinds are in the database: an admin adds, renames, orders and removes them)
@@ -103,7 +105,11 @@ def list_item(row, user: User) -> dict:
 
 
 def _matches(q: str):
-    """Search: the video's title or channel, the song or album it belongs to, its artist, or the file's path."""
+    """Search: the video's title or channel, the song or album it belongs to, its artist, or the file's path.
+    A pasted YouTube link finds that video."""
+    vid = youtube.video_id(q) if "youtu" in q.casefold() else None
+    if vid:
+        return Video.youtube_id == vid
     pattern = "%" + q.replace("\\", "\\\\").replace("%", "\\%").replace("_", "\\_") + "%"
     return or_(
         Video.title.ilike(pattern), Video.channel.ilike(pattern), Video.file_path.ilike(pattern),
@@ -114,7 +120,7 @@ def _matches(q: str):
 @router.get("/videos")
 def all_videos(
     kind: Kind | None = None,
-    q: str = Query("", max_length=200),
+    q: str = Query("", max_length=500),
     album_id: int | None = None,  # only the videos linked to this album (its page)
     liked: bool = False,  # only the videos this person liked
     sort: str = Query("recent", pattern="^(recent|oldest|title|artist)$"),
@@ -150,7 +156,7 @@ def _order(sort: str) -> list:
 
 @router.get("/videos/overview")
 def videos_overview(
-    q: str = Query("", max_length=200),
+    q: str = Query("", max_length=500),
     liked: bool = False,
     sort: str = Query("recent", pattern="^(recent|oldest|title|artist)$"),
     per: int = Query(10, ge=1, le=50),
@@ -336,7 +342,7 @@ def track_videos(track_id: int, user: User = Depends(current_user), db: Session 
 
 @router.get("/videos/search")
 def search_videos(
-    q: str = Query(min_length=1, max_length=200),
+    q: str = Query(min_length=1, max_length=500),
     album_id: int | None = None,
     track_id: int | None = None,
     _: User = Depends(admin_user),
@@ -348,6 +354,9 @@ def search_videos(
         results = youtube.search(q.strip())
     except youtube.YoutubeError as exc:
         raise api_error(503 if exc.code == "youtube_unreachable" else 400, exc.code) from None
+    except Exception:  # an answer not as expected: said so, not as an unknown error
+        log.exception("youtube search failed")
+        raise api_error(502, "youtube_failed") from None
     added = set(db.scalars(select(Video.youtube_id).where(Video.youtube_id.in_([r["youtube_id"] for r in results] or [""]))))
     return {"items": [{**r, "added": r["youtube_id"] in added} for r in results]}
 

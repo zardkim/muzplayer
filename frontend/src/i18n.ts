@@ -60,5 +60,11 @@ export async function setLocale(locale: Locale) {
 export function errorMessage(e: unknown): string {
   const code = (e as { code?: string })?.code ?? 'unknown'
   const key = `errors.${code}`
-  return i18n.global.te(key) ? i18n.global.t(key) : i18n.global.t('errors.unknown')
+  if (i18n.global.te(key) && code !== 'unknown') return i18n.global.t(key)
+  // no code of ours (a proxy's 502/504 page, a crash): say what the server answered
+  const status = (e as { status?: number })?.status ?? 0
+  if ([502, 503, 504].includes(status)) return i18n.global.t('errors.server_timeout', { status })
+  if (status >= 500) return i18n.global.t('errors.server', { status })
+  if (status >= 400) return i18n.global.t('errors.http', { status })
+  return i18n.global.t('errors.unknown')
 }

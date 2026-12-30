@@ -140,6 +140,7 @@ async function search() {
     const params = query({ q: q.value.trim(), album_id: target.value.albumId, track_id: target.value.trackId })
     results.value = (await api<{ items: VideoResult[] }>(`/videos/search${params}`)).items
   } catch (e) {
+    results.value = null
     error.value = errorMessage(e)
   } finally {
     searching.value = false
@@ -244,7 +245,7 @@ const thumb = (id: string | null) => (id ? `https://i.ytimg.com/vi/${id}/mqdefau
             </button>
           </form>
           <LoadingIndicator v-if="searching" />
-          <p v-else-if="results" class="text-[13px] text-muted">{{ t('videos.results', { n: results.length }) }}</p>
+          <p v-else-if="results" class="text-[13px] text-muted">{{ results.length ? t('videos.results', { n: results.length }) : t('videos.noResults') }}</p>
           <ul v-if="results" class="flex flex-col gap-1">
             <li v-for="r in results" :key="r.youtube_id" class="flex flex-wrap items-center gap-3 py-1">
               <a :href="`https://www.youtube.com/watch?v=${r.youtube_id}`" target="_blank" rel="noopener" class="relative aspect-video w-28 flex-none overflow-hidden rounded-lg bg-bg sm:w-40">

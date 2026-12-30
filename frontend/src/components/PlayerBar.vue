@@ -12,7 +12,7 @@ import { openPlayer, togglePlayer } from '../playerNav'
 import { useUi } from '../stores/ui'
 import { useSwipe } from '../swipe'
 import BookCover from './BookCover.vue'
-import CoverArt from './CoverArt.vue'
+import MiniCover from './MiniCover.vue'
 import LikeButton from './LikeButton.vue'
 import PlayerIcons from './PlayerIcons.vue'
 import QueueIcon from './QueueIcon.vue'
@@ -116,20 +116,18 @@ const segPos = computed(() => Math.min(segLength.value, Math.max(0, player.bookP
     <template v-else-if="player.current">
       <!-- behind the title and the buttons, faint (the glass is a layer of its own) -->
       <SpectrumBars v-if="bars" small :look="bars" class="pointer-events-none absolute inset-x-7 bottom-[3px] -z-10 h-[46px] w-[calc(100%-3.5rem)] text-accent opacity-30" />
-      <button
-        type="button"
-        class="flex min-w-0 flex-1 items-center gap-3 text-left"
+      <div
+        class="flex min-w-0 flex-1 items-center gap-3"
         :class="sliding ? 'transition-transform duration-200' : ''"
         :style="slide ? { transform: `translateX(${slide}px)` } : undefined"
-        :aria-label="t('player.open')"
-        @click="ui.playerOpen = true"
       >
-        <CoverArt :album-id="player.current.album_id" :has-cover="player.current.has_cover" :version="player.current.cover_v" rounded="rounded-full" class="size-11 flex-none" />
-        <span class="flex min-w-0 flex-col">
+        <!-- a press changes its look (cover, CD, record); the rest of the row opens the player -->
+        <MiniCover :album-id="player.current.album_id" :has-cover="player.current.has_cover" :version="player.current.cover_v" class="size-11" />
+        <button type="button" class="flex min-w-0 flex-1 flex-col self-stretch justify-center text-left" :aria-label="t('player.open')" @click="ui.playerOpen = true">
           <Marquee :text="player.current.title" class="text-[15px]" />
           <span class="truncate text-xs font-light text-muted">{{ player.current.artist || t('common.unknownArtist') }}</span>
-        </span>
-      </button>
+        </button>
+      </div>
       <button type="button" class="grid size-11 place-items-center" :aria-label="player.playing ? t('player.pause') : t('player.play')" @click="player.toggle()">
         <PlayerIcons :name="player.playing ? 'pause' : 'play'" :size="24" :stroke="1.6" />
       </button>
@@ -206,11 +204,12 @@ const segPos = computed(() => Math.min(segLength.value, Math.max(0, player.bookP
     @click="openPlayer('lyrics')"
   >{{ lyrics.line }}</button>
   <div :aria-label="t('player.nowPlaying')" class="glass pointer-events-auto relative flex h-[76px] w-full items-center gap-3 rounded-full px-3.5 xl:gap-4">
-    <button type="button" class="size-[52px] flex-none" :aria-label="t('player.open')" :aria-pressed="$route.name === 'playing'" @click="togglePlayer()">
-      <CoverArt :album-id="player.current.album_id" :has-cover="player.current.has_cover" :version="player.current.cover_v" rounded="rounded-full" />
-    </button>
+    <MiniCover :album-id="player.current.album_id" :has-cover="player.current.has_cover" :version="player.current.cover_v" class="size-[52px]" />
     <div class="flex w-28 min-w-0 flex-col xl:w-52">
-      <Marquee :text="player.current.title" class="text-[15px]" />
+      <!-- the title opens the player (the cover changes its look) -->
+      <button type="button" class="min-w-0 text-left" :aria-label="t('player.open')" :aria-pressed="$route.name === 'playing'" @click="togglePlayer()">
+        <Marquee :text="player.current.title" class="text-[15px]" />
+      </button>
       <RouterLink
         v-if="player.current.artist_id"
         :to="{ name: 'artist', params: { id: player.current.artist_id } }"
