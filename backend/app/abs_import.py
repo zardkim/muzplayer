@@ -18,6 +18,7 @@ from pathlib import PurePosixPath
 from sqlalchemy import select
 from sqlalchemy.orm import Session
 
+from . import appconf
 from .books import save_book_cover
 from .db import SessionLocal
 from .models import Book, BookProgress, User
@@ -293,7 +294,28 @@ def _run(client: AbsClient, user_map: dict[str, int]) -> None:
     finally:
         state["finished_at"] = datetime.now(UTC).isoformat()
         db.close()
+        _keep_last()
         _lock.release()
+
+
+def _keep_last() -> None:
+    """The finished import's outcome, kept in settings.json so the admin page still shows it after a restart."""
+    last = {**state, "failed": state.get("failed", [])[:200]}
+    try:
+        appconf.update({"abs_last": json.dumps(last, ensure_ascii=False)})
+    except OSError as exc:
+        log.warning("could not keep the import's outcome: %s", type(exc).__name__)
+
+
+def current() -> dict:
+    """The running import, or else the last one (also from before a restart)."""
+    if state.get("status") != "idle":
+        return dict(state)
+    try:
+        last = json.loads(appconf.get("abs_last") or "{}")
+    except ValueError:
+        last = {}
+    return last if isinstance(last, dict) and last.get("status") in ("done", "failed") else {"status": "idle"}
 
 
 def start(url: str, key: str, user_map: dict[str, int]) -> bool:

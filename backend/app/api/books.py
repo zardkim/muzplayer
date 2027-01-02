@@ -8,7 +8,7 @@ from pydantic import BaseModel, Field
 from sqlalchemy import and_, func, or_, select
 from sqlalchemy.orm import Session
 
-from .. import abs_import
+from .. import abs_import, appconf
 from ..books import BOOK_COVER_SIZES, book_cover_file, book_file
 from ..cache import image_response
 from ..config import settings
@@ -230,13 +230,27 @@ def books_status(_: User = Depends(admin_user), db: Session = Depends(get_db, sc
         "books": present,
         "missing": missing,
         "imported": imported,
-        "import": {k: v for k, v in abs_import.state.items()},
+        "import": abs_import.current(),
+        # the Audiobookshelf kept from last time: its address, and whether a key is saved (never the key)
+        "abs": {"url": appconf.get("abs_url"), "key_set": bool(appconf.get("abs_api_key"))},
     }
 
 
 class AbsIn(BaseModel):
     url: str = Field(min_length=1, max_length=500)
-    api_key: str = Field(min_length=1, max_length=2000)
+    api_key: str = Field(default="", max_length=2000)  # empty: the one saved
+
+
+def _abs_key(body: AbsIn) -> str:
+    key = body.api_key.strip() or appconf.get("abs_api_key")
+    if not key:
+        raise api_error(400, "abs_invalid")
+    return key
+
+
+def _keep_abs(body: AbsIn, key: str) -> None:
+    """Once the server answered with it: the address and key are kept for the next time."""
+    appconf.update({"abs_url": body.url.strip(), "abs_api_key": key})
 
 
 class AbsImportIn(AbsIn):
@@ -245,10 +259,13 @@ class AbsImportIn(AbsIn):
 
 @router.post("/admin/books/abs-import/preview", dependencies=[Depends(books_enabled)])
 def abs_preview(body: AbsIn, _: User = Depends(admin_user), db: Session = Depends(get_db, scope="function")):
+    key = _abs_key(body)
     try:
-        return abs_import.preview(db, body.url, body.api_key)
+        result = abs_import.preview(db, body.url, key)
     except abs_import.AbsError as exc:
         raise api_error(400, str(exc)) from None
+    _keep_abs(body, key)
+    return result
 
 
 @router.post("/admin/books/abs-import", status_code=202, dependencies=[Depends(books_enabled)])
@@ -256,10 +273,19 @@ def abs_run(body: AbsImportIn, _: User = Depends(admin_user), db: Session = Depe
     known = set(db.scalars(select(User.id)))
     if any(user_id not in known for user_id in body.user_map.values()):
         raise api_error(400, "validation")
+    key = _abs_key(body)
     try:
-        started = abs_import.start(body.url, body.api_key, body.user_map)
+        started = abs_import.start(body.url, key, body.user_map)
     except abs_import.AbsError as exc:
         raise api_error(400, str(exc)) from None
     if not started:
         raise api_error(409, "scan_running")
+    _keep_abs(body, key)
     return abs_import.state
+
+
+@router.delete("/admin/books/abs-key", dependencies=[Depends(books_enabled)])
+def abs_forget(_: User = Depends(admin_user)):
+    """Forgets the saved Audiobookshelf key (the address stays)."""
+    appconf.update({"abs_api_key": ""})
+    return {"key_set": False}

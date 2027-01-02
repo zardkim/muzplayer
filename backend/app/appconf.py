@@ -30,8 +30,11 @@ DEFAULTS = {
     "extract_youtube": "off",  # audio taken out of YouTube videos (extract.py): off until an admin turns it on
     "extract_format": "m4a",  # m4a | mp3
     "extract_ai": "on",  # the AI reads an extracted video's title for its tags (when a key is set): on | off
+    "abs_url": "",  # Audiobookshelf to import from (admin page → audiobooks), kept after a preview
+    "abs_api_key": "",
+    "abs_last": "",  # the last import's outcome (JSON), shown again after a restart
 }
-SECRETS = ("gemini_api_key", "openai_api_key", "youtube_api_key")
+SECRETS = ("gemini_api_key", "openai_api_key", "youtube_api_key", "abs_api_key")
 DEFAULT_MODELS = {"gemini": "gemini-nano-banana-2.1", "openai": "gpt-image-2.5-flare"}
 DEFAULT_TEXT_MODELS = {"gemini": "gemini-3.8-flash", "openai": "gpt-6-astra"}
 

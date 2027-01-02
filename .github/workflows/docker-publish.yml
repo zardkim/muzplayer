@@ -43,6 +43,7 @@ jobs:
           context: .
           platforms: linux/amd64,linux/arm64
           push: true
+          pull: true  # the base images fresh, with their OS security fixes
           build-args: APP_VERSION=${{ steps.v.outputs.version }}
           tags: |
             zardkim/muzplayer:${{ steps.v.outputs.version }}

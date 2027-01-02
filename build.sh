@@ -12,7 +12,8 @@ VERSION="${1:?usage: ./build.sh <version>}"
 cd "$(dirname "$0")"
 
 echo "Building $REGISTRY/$IMAGE:$VERSION ..."
-docker build --build-arg APP_VERSION="$VERSION" \
+# --pull: the base images (python:3.12-slim, node:24-alpine) come fresh, with their OS security fixes
+docker build --pull --build-arg APP_VERSION="$VERSION" \
   -t "$REGISTRY/$IMAGE:$VERSION" \
   -t "$REGISTRY/$IMAGE:latest" \
   .

@@ -14,9 +14,9 @@ RUN npm run build
 # assembly (nasm): without it, swscale's fast paths drew pink stripes and decoding is slower ----
 # Debian's ffmpeg package would add about 600 MB; this static build is a few MB.
 FROM python:3.12-slim AS ffmpeg
-ARG FFMPEG_VERSION=7.1.1
+ARG FFMPEG_VERSION=7.1.6
 # from ffmpeg.org, release signature checked (key FCF986EA15E6E293A5644F10B4322F04D67658D8)
-ARG FFMPEG_SHA256=733984395e0dbbe5c046abda2dc49a5544e7e0e1e2366bba849222ae9e3a03b1
+ARG FFMPEG_SHA256=d1406dea139dba8b99409d78222272fe25fe30cc5dad7e11c70874f45e4ed17f
 RUN apt-get update \
  && apt-get install -y --no-install-recommends build-essential ca-certificates curl xz-utils libmp3lame-dev nasm \
  && rm -rf /var/lib/apt/lists/*
@@ -46,12 +46,12 @@ RUN gcc -O2 -static -o /src/muz-spectrum /src/muz/spectrum.c -lm
 
 # ---- deno: the JavaScript runtime yt-dlp needs for YouTube (extract.py), checked against its release sum ----
 FROM python:3.12-slim AS deno
-ARG DENO_VERSION=2.9.8
+ARG DENO_VERSION=2.9.10
 # per architecture (amd64 / arm64: the platform being built, TARGETARCH set by BuildKit; no default here,
 # or it would override BuildKit's)
 ARG TARGETARCH
-ARG DENO_SHA256_AMD64=e890975bc2549807bbcc0b584ffafda72cc7c93349dd99c80483dd784f6c4609
-ARG DENO_SHA256_ARM64=d49596c20b9788cf8f5d8ddf644103d4bde56ed239753f0bdb92ba9361d51905
+ARG DENO_SHA256_AMD64=8ce63c0f2940d01c56d01c24669876398f2308ace98791f0648e882e09cb2b63
+ARG DENO_SHA256_ARM64=1bd35139f9c0834e9b79d251584109cbe645954262f6378de313dae527d98e2c
 RUN python -c "import hashlib, io, os, urllib.request, zipfile; \
 arch, want = {'amd64': ('x86_64', '${DENO_SHA256_AMD64}'), 'arm64': ('aarch64', '${DENO_SHA256_ARM64}')}['${TARGETARCH}' or 'amd64']; \
 data = urllib.request.urlopen(f'https://github.com/denoland/deno/releases/download/v${DENO_VERSION}/deno-{arch}-unknown-linux-gnu.zip').read(); \

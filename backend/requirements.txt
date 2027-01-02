@@ -1,5 +1,10 @@
 fastapi==0.162.0
-uvicorn[standard]==0.54.0
+# uvicorn with only what it uses here: uvloop and httptools (speed), websockets (remote play);
+# [standard] also brought watchfiles, PyYAML and python-dotenv, for --reload and config files
+uvicorn==0.54.0
+uvloop==0.24.0
+httptools==0.9.0
+websockets==17.4
 sqlalchemy==2.1.6
 psycopg[binary]==3.3.6
 alembic==1.20.1
@@ -8,4 +13,4 @@ pillow==13.0.0
 argon2-cffi==25.1.0
 beautifulsoup4==4.15.0
 # audio out of YouTube videos (extract.py); [default] brings yt-dlp-ejs, its YouTube player solver
-yt-dlp[default]==2026.10.26
+yt-dlp[default]==2026.12.12

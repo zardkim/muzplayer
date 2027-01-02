@@ -84,6 +84,7 @@ interface BookStatus {
   missing: number
   imported: number
   import: ImportState
+  abs?: { url: string; key_set: boolean }
 }
 interface AbsPreview {
   server_version: string
@@ -103,6 +104,8 @@ let importPoll: number | undefined
 async function loadBooks() {
   if (!appConfig.audiobooks) return
   bookStatus.value = await api<BookStatus>('/admin/books/status')
+  // the address kept from last time fills the empty field (what the admin is typing stays)
+  if (!abs.value.url && bookStatus.value.abs?.url) abs.value.url = bookStatus.value.abs.url
   clearTimeout(importPoll)
   if (bookStatus.value.import.status === 'running') importPoll = window.setTimeout(() => loadBooks().catch(() => {}), 1500)
 }
@@ -120,11 +123,20 @@ async function previewAbs() {
   }
 }
 
+async function forgetAbsKey() {
+  try {
+    await api('/admin/books/abs-key', { method: 'DELETE' })
+    if (bookStatus.value?.abs) bookStatus.value.abs.key_set = false
+  } catch (e) {
+    ui.notify(errorMessage(e), true)
+  }
+}
+
 async function startImport() {
   const user_map = Object.fromEntries(Object.entries(userMap.value).filter(([, v]) => v !== ''))
   try {
     await api('/admin/books/abs-import', { method: 'POST', body: { ...abs.value, user_map } })
-    // the key is needed only for this run: don't keep it on screen
+    // the server keeps the key now: it isn't left on screen
     abs.value.api_key = ''
     absPreview.value = null
     await loadBooks()
@@ -601,9 +613,10 @@ const cardField = field.replace('bg-surface', 'bg-bg') // inputs on the grey imp
             <label class="flex flex-col gap-1.5 text-[13px] text-muted">{{ t('admin.absUrl') }}<input v-model.trim="abs.url" type="url" required placeholder="http://192.168.0.10:13378" autocapitalize="none" :class="cardField" /></label>
             <label class="flex flex-col gap-1.5 text-[13px] text-muted">
               {{ t('admin.absKey') }}
-              <input v-model.trim="abs.api_key" type="password" required autocomplete="off" :class="cardField" />
+              <input v-model.trim="abs.api_key" type="password" :required="!bookStatus.abs?.key_set" autocomplete="off" :placeholder="bookStatus.abs?.key_set ? t('admin.absKeySaved') : ''" :class="cardField" />
               <span class="text-[12px] leading-relaxed">{{ t('admin.absKeyHelp') }}</span>
             </label>
+            <button v-if="bookStatus.abs?.key_set" type="button" class="self-start text-[13px] text-muted underline underline-offset-2" @click="forgetAbsKey">{{ t('admin.absKeyForget') }}</button>
             <button type="submit" class="h-11 self-start rounded-full border border-ink px-5 text-sm disabled:opacity-50" :disabled="absBusy"><LoadingIndicator v-if="absBusy" size="inline" /><template v-else>{{ t('admin.absPreview') }}</template></button>
           </form>
 
